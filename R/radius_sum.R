@@ -1,33 +1,71 @@
 #' Sum values within a radius around target coordinates
 #'
-#' @description Calculates the sum of all observations from a reference data set
-#' that fall within a given radius (in meters) of each target point.
+#' @description Sums reference weights within a fixed radius of each target
+#' point. Reference objects can be points, disks, or polygonal geometries.
 #'
 #' @param targets A data.frame of target points for which sums are calculated.
-#'   Must include at least columns for longitude and latitude.
+#'   Must include at least two coordinate columns in \code{crs_targets}.
+#'   An \code{sf} POINT object can be supplied instead.
 #' @param reference A data.frame containing reference points. Must include at least
-#'   columns for longitude, latitude, and the value of interest to summarize.
+#'   two coordinate columns in \code{crs_reference} and the value to summarize.
+#'   An \code{sf} POINT, POLYGON or MULTIPOLYGON object can be supplied instead.
 #' @param value A string giving the name of the column in `reference` to be summed.
-#' @param lon_targets A string with the name of the longitude column in `targets`.
-#'   Default is `"lon"`.
-#' @param lat_targets A string with the name of the latitude column in `targets`.
-#'   Default is `"lat"`.
-#' @param lon_reference A string with the name of the longitude column in `reference`.
-#'   Default is `"lon"`.
-#' @param lat_reference A string with the name of the latitude column in `reference`.
-#'   Default is `"lat"`.
+#' @param lon_targets A string naming the first target coordinate column
+#'   (longitude or projected x), in \code{crs_targets}. Default is \code{"lon"}.
+#' @param lat_targets A string naming the second target coordinate column
+#'   (latitude or projected y), in \code{crs_targets}. Default is \code{"lat"}.
+#' @param lon_reference A string naming the first reference coordinate column
+#'   (longitude or projected x), in \code{crs_reference}. Default is \code{"lon"}.
+#' @param lat_reference A string naming the second reference coordinate column
+#'   (latitude or projected y), in \code{crs_reference}. Default is \code{"lat"}.
 #' @param radius Numeric. Radius of the circle in meters. Must be positive
 #'   (default: 200).
 #' @param progress Logical. Whether to display a progress bar. Default is `TRUE`.
 #' @param result_col A string giving the name of the output column.
 #'   Default is `"radius_sum"`.
+#' @param crs_targets Input CRS of \code{targets}, as an EPSG code, character CRS
+#'   definition, or \code{sf::st_crs()} object. Defaults to \code{crs} for plain
+#'   data frames; \code{sf} inputs use their stored CRS. Coordinate-column
+#'   arguments are ignored for \code{sf} inputs.
+#' @param crs_reference Input CRS of \code{reference}, in the same formats as
+#'   \code{crs_targets}, with the same default and \code{sf} behaviour.
+#'   The two data sets may use different CRS definitions. Explicit CRS
+#'   arguments must agree with any \code{sf} geometry CRS.
+#' @param crs Shared input CRS for plain data frames. Default is \code{4326}.
+#'   Explicit \code{crs_targets} or \code{crs_reference} take precedence.
+#' @param object_radius Disk radii in metres: one non-negative number, a numeric
+#'   vector in reference row order, or the name of a numeric reference column.
+#'   \code{NULL} (default) or all zero uses the original point calculation.
+#'   Do not supply this argument with polygonal reference objects.
 #'
 #' @return A data.frame equal to `targets` with an additional numeric column
 #'   named by `result_col` containing the summed values from `reference`.
+#'   Target coordinates and column names are preserved in their original CRS.
+#'   \code{sf} targets return an \code{sf} object with their original geometry.
 #'
 #' @details
 #' This function uses a C++ backend for efficient distance calculations
-#' (Haversine formula).
+#' with Haversine distances when both inputs are geographic. If either input
+#' is projected, Euclidean distances are used in the target CRS when projected,
+#' otherwise in the reference CRS. The other input is aligned to that CRS only
+#' when necessary. Linear units are converted to meters. Use a projected CRS
+#' suitable for distance calculations in the study area. The legacy point
+#' route excludes records at exactly \code{radius}.
+#'
+#' A point score at a centre returned by \code{\link{concentration_hotspot}}
+#' need not reproduce the hotspot value, even in the same projected CRS:
+#' the ordinary search uses a closed comparison with a numerical allowance.
+#' Use the hotspot's contributing records to reconcile its reported score.
+#' This function does not verify a bound on the continuous optimum.
+#'
+#' The disk and polygon routes use planar distances and include boundary
+#' contact, up to a small floating-point guard. A reference disk contributes
+#' when its centre is within \code{radius + object_radius} of the target.
+#' If both disk inputs are geographic, project at least one to a suitable
+#' planar CRS first. Polygonal references must be valid, non-empty 2-D
+#' geometries in a projected CRS. Their minimum distance to the target is
+#' evaluated without approximating the target circle. A multipart object
+#' contributes its weight at most once. All radii are in metres.
 #'
 #' @useDynLib spatialrisk
 #' @importFrom Rcpp sourceCpp
@@ -49,12 +87,51 @@
 #' radius_sum(targets, reference, value = "amount", radius = 100,
 #'            progress = FALSE)
 #'
+#' # Targets and reference points can use different input CRS definitions.
+#' projected <- convert_crs_df(targets, 4326, 28992,
+#'   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
+#' radius_sum(projected, reference, "amount", lon_targets = "x",
+#'   lat_targets = "y", crs_targets = 28992, progress = FALSE)
+#'
+#' points_sf <- sf::st_as_sf(reference, coords = c("lon", "lat"), crs = 4326)
+#' radius_sum(points_sf, points_sf, "amount", progress = FALSE)
+#'
+#' centres <- sf::st_transform(points_sf, 28992)
+#' radius_sum(centres, centres, "amount", radius = 30,
+#'            object_radius = c(5, 10, 4), progress = FALSE)
+#'
 #' @export
 radius_sum <- function(targets, reference, value,
                        lon_targets = "lon", lat_targets = "lat",
                        lon_reference = "lon", lat_reference = "lat",
                        radius = 200, progress = TRUE,
-                       result_col = "radius_sum") {
+                       result_col = "radius_sum",
+                       crs_targets = 4326, crs_reference = 4326, crs = 4326,
+                       object_radius = NULL) {
+
+  targets_crs_supplied <- !missing(crs_targets) || !missing(crs)
+  reference_crs_supplied <- !missing(crs_reference) || !missing(crs)
+  if (missing(crs_targets)) crs_targets <- crs
+  if (missing(crs_reference)) crs_reference <- crs
+  target_info <- get_coordinate_info(targets, crs_targets,
+    lon_targets, lat_targets, targets_crs_supplied, argument = "crs_targets")
+  polygons <- inherits(reference, "sf") &&
+    any(sf::st_geometry_type(reference) != "POINT")
+  if (!polygons && !is.null(object_radius))
+    object_radius <- object_radii(object_radius, reference)
+  if (polygons || any(object_radius > 0)) {
+    return(radius_object_sum(targets, reference, target_info, crs_reference,
+      reference_crs_supplied, lon_reference, lat_reference, value, radius,
+      progress, result_col, object_radius))
+  }
+  reference_info <- get_coordinate_info(reference, crs_reference,
+    lon_reference, lat_reference, reference_crs_supplied, argument = "crs_reference")
+  target_data <- target_info$data
+  reference_data <- reference_info$data
+  lon_targets <- target_info$lon
+  lat_targets <- target_info$lat
+  lon_reference <- reference_info$lon
+  lat_reference <- reference_info$lat
 
   if (!is.numeric(radius) || length(radius) != 1 || !is.finite(radius) ||
       radius <= 0) {
@@ -80,12 +157,12 @@ radius_sum <- function(targets, reference, value,
     stop("Column arguments must be single non-missing strings.", call. = FALSE)
   }
 
-  if (!all(c(lon_targets, lat_targets) %in% names(targets))) {
+  if (!all(c(lon_targets, lat_targets) %in% names(target_data))) {
     stop("`targets` does not contain columns '", lon_targets, "' and '",
          lat_targets, "'.", call. = FALSE)
   }
 
-  if (!all(c(lon_reference, lat_reference, value) %in% names(reference))) {
+  if (!all(c(lon_reference, lat_reference, value) %in% names(reference_data))) {
     stop("`reference` does not contain required columns '", lon_reference,
          "', '", lat_reference, "', and '", value, "'.", call. = FALSE)
   }
@@ -96,11 +173,11 @@ radius_sum <- function(targets, reference, value,
   }
 
   numeric_cols <- list(
-    lon_targets = targets[[lon_targets]],
-    lat_targets = targets[[lat_targets]],
-    lon_reference = reference[[lon_reference]],
-    lat_reference = reference[[lat_reference]],
-    value = reference[[value]]
+    lon_targets = target_data[[lon_targets]],
+    lat_targets = target_data[[lat_targets]],
+    lon_reference = reference_data[[lon_reference]],
+    lat_reference = reference_data[[lat_reference]],
+    value = reference_data[[value]]
   )
   invalid_numeric <- names(numeric_cols)[
     !vapply(numeric_cols, is.numeric, logical(1))
@@ -112,14 +189,19 @@ radius_sum <- function(targets, reference, value,
          call. = FALSE)
   }
 
-  targets_df <- data.frame("lon" = targets[[lon_targets]],
-                           "lat" = targets[[lat_targets]])
-  reference_df <- data.frame("lon" = reference[[lon_reference]],
-                             "lat" = reference[[lat_reference]],
-                             "value" = reference[[value]])
-
-  res <- concentration_loop_cpp(targets_df, reference_df, radius,
-                                progress)
+  working <- if (!target_info$geographic) target_info else reference_info
+  if (!nrow(targets)) {
+    targets[[result_col]] <- numeric()
+    return(targets)
+  }
+  targets_df <- distance_coordinates(target_info, working)
+  reference_df <- distance_coordinates(reference_info, working)
+  reference_df$value <- reference_data[[value]]
+  res <- if (working$geographic) {
+    concentration_loop_cpp(targets_df, reference_df, radius, progress)
+  } else {
+    concentration_loop_xy_cpp(targets_df, reference_df, radius, progress)
+  }
   targets[[result_col]] <- res$cumulation
   targets
 }

@@ -20,9 +20,13 @@ plot_points(
 
 \item{value}{Optional column used to colour points.}
 
-\item{lon}{Column name with longitude.}
+\item{lon}{First coordinate column (longitude or projected x), interpreted
+in \code{crs} (EPSG:4326 by default). For another input CRS, set \code{crs}
+accordingly, or first use \code{\link{convert_crs_df}} with the source CRS as
+\code{crs_from} and \code{crs_to = 4326} and then use \code{crs = 4326} here.}
 
-\item{lat}{Column name with latitude.}
+\item{lat}{Second coordinate column (latitude or projected y), interpreted
+in the same \code{crs} as \code{lon}. See \code{\link{convert_crs_df}} for CRS conversion.}
 
 \item{crs}{Coordinate reference system of the input coordinates.}
 

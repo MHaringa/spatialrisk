@@ -2,9 +2,11 @@ pandoc: '3.10'
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
+  exposure-hazard-modelling: exposure-hazard-modelling.html
   fixed-radius-concentration: fixed-radius-concentration.html
   visualisation: visualisation.html
-last_built: 2026-10-18T08:06Z
+  vulnerability-damage-modelling: vulnerability-damage-modelling.html
+last_built: 2026-12-05T18:00Z
 urls:
   reference: https://mharinga.github.io/spatialrisk/reference
   article: https://mharinga.github.io/spatialrisk/articles

@@ -57,11 +57,16 @@ concentration_per_candidate_cell(
 
 - lon:
 
-  longitude column name.
+  Longitude column name in `dff`, in decimal degrees (EPSG:4326). For
+  observations in another CRS, first use
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  with the source CRS as `crs_from` and `crs_to = 4326`.
 
 - lat:
 
-  latitude column name.
+  Latitude column name in `dff`, in decimal degrees (EPSG:4326). See
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for CRS conversion.
 
 ## Author
 

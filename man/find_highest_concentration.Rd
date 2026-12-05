@@ -30,9 +30,12 @@ find_highest_concentration(
 
 \item{grid_precision}{Deprecated wrapper argument.}
 
-\item{lon}{Deprecated wrapper argument.}
+\item{lon}{Deprecated wrapper argument. Longitude column in decimal degrees
+(EPSG:4326). For data in another CRS, first use \code{\link{convert_crs_df}} with the
+source CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat}{Deprecated wrapper argument.}
+\item{lat}{Deprecated wrapper argument. Latitude column in decimal degrees
+(EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.}
 
 \item{crs_metric}{Deprecated wrapper argument.}
 

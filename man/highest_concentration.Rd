@@ -21,9 +21,12 @@ highest_concentration(
 
 \item{value}{Deprecated. Column with values to aggregate.}
 
-\item{lon}{Deprecated. Longitude column.}
+\item{lon}{Deprecated. Longitude column in decimal degrees (EPSG:4326).
+For data in another CRS, first use \code{\link{convert_crs_df}} with the source
+CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat}{Deprecated. Latitude column.}
+\item{lat}{Deprecated. Latitude column in decimal degrees (EPSG:4326).
+See \code{\link{convert_crs_df}} for CRS conversion.}
 
 \item{lowerbound}{Deprecated. Lower bound used by the legacy geohash search.}
 

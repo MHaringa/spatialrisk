@@ -9,10 +9,16 @@
 #' @param sub Deprecated. Use \code{targets} in [radius_sum()] instead.
 #' @param full Deprecated. Use \code{reference} in [radius_sum()] instead.
 #' @param value Column name with values to sum.
-#' @param lon_sub Deprecated. Use \code{lon_targets} instead.
-#' @param lat_sub Deprecated. Use \code{lat_targets} instead.
-#' @param lon_full Deprecated. Use \code{lon_reference} instead.
-#' @param lat_full Deprecated. Use \code{lat_reference} instead.
+#' @param lon_sub Deprecated. Use \code{lon_targets} instead. Coordinates must
+#'   be in decimal degrees (EPSG:4326). For another CRS, first use
+#'   \code{\link{convert_crs_df}} with the source CRS as \code{crs_from} and \code{crs_to = 4326}.
+#' @param lat_sub Deprecated. Use \code{lat_targets} instead. Coordinates must
+#'   be in decimal degrees (EPSG:4326); see \code{\link{convert_crs_df}} for conversion.
+#' @param lon_full Deprecated. Use \code{lon_reference} instead. Coordinates
+#'   must be in decimal degrees (EPSG:4326). For another CRS, first use
+#'   \code{\link{convert_crs_df}} with the source CRS as \code{crs_from} and \code{crs_to = 4326}.
+#' @param lat_full Deprecated. Use \code{lat_reference} instead. Coordinates
+#'   must be in decimal degrees (EPSG:4326); see \code{\link{convert_crs_df}} for conversion.
 #' @param radius Radius in meters.
 #' @param display_progress Deprecated. Use \code{progress} in
 #'   \code{radius_sum()} instead.
@@ -48,10 +54,17 @@ concentration <- function(sub, full, value,
 #' `points_in_circle()` is deprecated. Use [points_within_radius()] instead.
 #'
 #' @param data A data.frame containing point coordinates.
-#' @param lon_center Longitude of the circle centre.
-#' @param lat_center Latitude of the circle centre.
-#' @param lon Column name with longitude.
-#' @param lat Column name with latitude.
+#' @param lon_center Longitude of the circle centre in decimal degrees
+#'   (EPSG:4326). For a centre in another CRS, first transform its coordinate
+#'   data frame with \code{\link{convert_crs_df}} using the source CRS as \code{crs_from} and
+#'   \code{crs_to = 4326}, then extract the centre coordinates.
+#' @param lat_center Latitude of the circle centre in decimal degrees
+#'   (EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.
+#' @param lon Column name with longitude in decimal degrees (EPSG:4326).
+#'   For data in another CRS, first use \code{\link{convert_crs_df}} with the source
+#'   CRS as \code{crs_from} and \code{crs_to = 4326}.
+#' @param lat Column name with latitude in decimal degrees (EPSG:4326).
+#'   See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param radius Radius in meters.
 #' @param sort Logical. Whether to sort output by distance.
 #'
@@ -83,8 +96,12 @@ points_in_circle <- function(data, lon_center, lat_center, lon = lon, lat = lat,
 #'
 #' @param df Deprecated. Use \code{data} instead.
 #' @param value Optional column used to colour points.
-#' @param lon Column name with longitude.
-#' @param lat Column name with latitude.
+#' @param lon First coordinate column (longitude or projected x), interpreted
+#'   in \code{crs} (EPSG:4326 by default). For another input CRS, set \code{crs}
+#'   accordingly, or first use \code{\link{convert_crs_df}} with the source CRS as
+#'   \code{crs_from} and \code{crs_to = 4326} and then use \code{crs = 4326} here.
+#' @param lat Second coordinate column (latitude or projected y), interpreted
+#'   in the same \code{crs} as \code{lon}. See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param crs Coordinate reference system of the input coordinates.
 #' @param at Optional break points passed to [map_points()].
 #' @param layer_name Optional layer name.
@@ -176,8 +193,11 @@ points_to_polygon <- function(sf_map, df, oper, crs = 4326,
 #' @param radius Deprecated wrapper argument.
 #' @param cell_size Deprecated wrapper argument.
 #' @param grid_precision Deprecated wrapper argument.
-#' @param lon Deprecated wrapper argument.
-#' @param lat Deprecated wrapper argument.
+#' @param lon Deprecated wrapper argument. Longitude column in decimal degrees
+#'   (EPSG:4326). For data in another CRS, first use \code{\link{convert_crs_df}} with the
+#'   source CRS as \code{crs_from} and \code{crs_to = 4326}.
+#' @param lat Deprecated wrapper argument. Latitude column in decimal degrees
+#'   (EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param crs_metric Deprecated wrapper argument.
 #' @param print_progress Deprecated wrapper argument.
 #'
@@ -279,10 +299,16 @@ choropleth_ggplot2 <- function(sf_object, value = output, n = 7, dig.lab = 2,
 #' @param targets data.frame of locations to calculate the interpolated and
 #' smoothed values for.
 #' @param value Column with values in \code{observations}.
-#' @param lon_obs Column in \code{observations} with longitude.
-#' @param lat_obs Column in \code{observations} with latitude.
-#' @param lon_targets Column in \code{targets} with longitude.
-#' @param lat_targets Column in \code{targets} with latitude.
+#' @param lon_obs Column in \code{observations} with longitude in decimal degrees
+#'   (EPSG:4326). For another CRS, first use \code{\link{convert_crs_df}} with the source
+#'   CRS as \code{crs_from} and \code{crs_to = 4326}.
+#' @param lat_obs Column in \code{observations} with latitude in decimal degrees
+#'   (EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.
+#' @param lon_targets Column in \code{targets} with longitude in decimal degrees
+#'   (EPSG:4326). For another CRS, first use \code{\link{convert_crs_df}} with the source
+#'   CRS as \code{crs_from} and \code{crs_to = 4326}.
+#' @param lat_targets Column in \code{targets} with latitude in decimal degrees
+#'   (EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param k Basis dimension. For small data sets reduce \code{k} manually.
 #'
 #' @return Object equal to \code{targets} with an extra prediction column.

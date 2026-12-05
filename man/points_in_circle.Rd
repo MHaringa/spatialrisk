@@ -17,13 +17,20 @@ points_in_circle(
 \arguments{
 \item{data}{A data.frame containing point coordinates.}
 
-\item{lon_center}{Longitude of the circle centre.}
+\item{lon_center}{Longitude of the circle centre in decimal degrees
+(EPSG:4326). For a centre in another CRS, first transform its coordinate
+data frame with \code{\link{convert_crs_df}} using the source CRS as \code{crs_from} and
+\code{crs_to = 4326}, then extract the centre coordinates.}
 
-\item{lat_center}{Latitude of the circle centre.}
+\item{lat_center}{Latitude of the circle centre in decimal degrees
+(EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.}
 
-\item{lon}{Column name with longitude.}
+\item{lon}{Column name with longitude in decimal degrees (EPSG:4326).
+For data in another CRS, first use \code{\link{convert_crs_df}} with the source
+CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat}{Column name with latitude.}
+\item{lat}{Column name with latitude in decimal degrees (EPSG:4326).
+See \code{\link{convert_crs_df}} for CRS conversion.}
 
 \item{radius}{Radius in meters.}
 

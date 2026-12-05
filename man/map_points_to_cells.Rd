@@ -7,13 +7,16 @@
 map_points_to_cells(pts, focal, lon, lat, crs_from, crs_to, r = NULL)
 }
 \arguments{
-\item{pts}{data.frame with \code{lon} and \code{lat} columns in CRS 4326.}
+\item{pts}{data.frame with coordinate columns in \code{crs_from}.}
 
 \item{focal}{focal (SpatRaster).}
 
-\item{lon}{character.}
+\item{lon}{Name of the first coordinate column (longitude or projected x),
+interpreted in \code{crs_from}. Coordinates are transformed internally to
+\code{crs_to}; see \code{\link{convert_crs_df}} for data-frame CRS conversion.}
 
-\item{lat}{character.}
+\item{lat}{Name of the second coordinate column (latitude or projected y),
+interpreted in the same \code{crs_from} as \code{lon}.}
 
 \item{crs_from}{crs from}
 

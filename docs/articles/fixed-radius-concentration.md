@@ -478,14 +478,15 @@ candidate-centre search changes. The `refinement_methods` attribute of a
 continuous result reports `"pair_intersections"` or `"grid"`; grid
 fallback has no global-optimality guarantee.
 
-The focal moving window is deliberately wider than the requested radius
-by one raster-cell diagonal. Consequently, with non-negative values, the
-focal sum is an upper bound for the exact radius sum of every centre
-located in that cell: all source cells that could contribute to such a
-centre are included. The automatically estimated threshold is a lower
-bound obtained from a feasible preliminary centre. A raster cell whose
-focal upper bound is below that threshold cannot contain a better centre
-and need not be refined.
+The focal window includes a source cell if its closed rectangle is
+within the requested radius of the centre-cell rectangle. With
+non-negative values, its sum upper-bounds every centre in the cell: any
+contributing record belongs to a source cell that passes this test. For
+disks the window is computed separately with the largest effective
+inclusion radius in each radius class. The automatically estimated
+threshold is a lower bound obtained from a feasible preliminary centre.
+A raster cell whose focal upper bound is below that threshold cannot
+contain a better centre and need not be refined.
 
 For each surviving centre cell $`C`$, a tighter bound is
 
@@ -627,14 +628,14 @@ local refinement to avoid evaluating the full candidate set
 indiscriminately. With non-negative weights, the default automatically
 calculated lower bound, complete pair-intersection refinement, and exact
 scoring without grid fallback, the screening step is
-optimality-preserving for the single-disk problem. The expanded focal
-value upper-bounds every centre in its cell, while the automatic
-threshold is the value of an actually feasible centre; a cell below that
-threshold therefore cannot contain a strictly better solution. All
-observed and pair-intersection candidates whose own cells survive are
-represented by the search, and candidate values use the complete active
-portfolio. Under these conditions, `cell_size` affects screening
-resolution and computational cost, but not the global-optimum guarantee.
+optimality-preserving for the single-disk problem. The focal value
+upper-bounds every centre in its cell, while the automatic threshold is
+the value of an actually feasible centre; a cell below that threshold
+therefore cannot contain a strictly better solution. All observed and
+pair-intersection candidates whose own cells survive are represented by
+the search, and candidate values use the complete active portfolio.
+Under these conditions, `cell_size` affects screening resolution and
+computational cost, but not the global-optimum guarantee.
 
 The lower-level call `optimize_hotspot(prepare_spatialrisk(...))`
 provides that complete geometric candidate search for the active
@@ -658,6 +659,63 @@ next hotspot is computed on the remaining portfolio. Each step solves
 the corresponding single-hotspot search on the remaining data according
 to the selected method and settings, but the sequence is not necessarily
 globally optimal as a joint multi-circle optimisation problem.
+
+## Disk-shaped and polygonal objects
+
+The point example above uses the original API. To account for object
+size, pass a common radius, one radius per object, or a numeric column
+name as `object_radius`. All radii are in metres. A disk contributes
+when it intersects the accumulation disk, not only when its centre lies
+inside it.
+
+For polygon footprints, use a suitable projected CRS and keep the
+original geometries. Use
+[`polygon_to_disk()`](https://mharinga.github.io/spatialrisk/reference/polygon_to_disk.md)
+to convert each polygon or multipolygon into its minimum enclosing disk.
+In the example below, the enclosing-disk optimum is an upper bound when
+geometric refinement completes; evaluating the original footprints at
+that centre gives a feasible lower bound.
+
+``` r
+
+if (utils::compareVersion(sf::sf_extSoftVersion()[["GEOS"]], "3.8.0") >= 0) {
+  geometry <- sf::st_as_sfc(c(
+    "POLYGON ((125000 450000, 125020 450000, 125020 450010, 125000 450010, 125000 450000))",
+    "POLYGON ((125030 450000, 125050 450000, 125050 450020, 125030 450020, 125030 450000))"
+  ), crs = 28992)
+  footprints <- sf::st_sf(amount = c(70, 90), geometry = geometry)
+  disks <- polygon_to_disk(footprints)
+  fit <- concentration_hotspot(disks, "amount", radius = 15, cell_size = 8,
+                               object_radius = "object_radius", progress = FALSE)
+  stopifnot(identical(attr(fit, "refinement_methods"), "pair_intersections"))
+  lower <- radius_sum(fit$hotspots, footprints, "amount", radius = 15,
+                      progress = FALSE)$radius_sum
+  upper <- fit$hotspots$amount_sum
+  c(lower = lower, upper = upper)
+}
+#> lower upper 
+#>     0   160
+```
+
+Keep aggregate financial terms separate from geometry. A uniform event
+excess-of-loss layer with fixed attachment and limit gives a
+non-decreasing transformation of gross event amounts. Apply it to both
+gross bounds:
+
+``` r
+
+net_accumulation <- function(gross, attachment, limit) {
+  gross - pmin(limit, pmax(0, gross - attachment))
+}
+if (exists("upper") && exists("lower")) {
+  net_accumulation(c(lower = lower, upper = upper), attachment = 120, limit = 30)
+}
+#> lower upper 
+#>     0   130
+```
+
+This reasoning does not apply when recoveries depend on which objects
+contribute or when a disk search falls back to a grid.
 
 ## Reference
 

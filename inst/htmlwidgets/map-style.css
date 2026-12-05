@@ -1,0 +1,79 @@
+.spatialrisk-map .leaflet-popup-pane {
+  z-index: 1100;
+}
+.spatialrisk-hotspot-popup .leaflet-popup-content-wrapper {
+  border-radius: 8px;
+  box-shadow: 0 3px 16px #00000024;
+}
+.spatialrisk-hotspot-popup .leaflet-popup-content {
+  margin: 18px 20px;
+  width: auto !important;
+  max-width: min(300px, calc(100vw - 70px));
+}
+.spatialrisk-popup {
+  min-width: 205px;
+  max-width: 280px;
+  color: #20252b;
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.spatialrisk-popup-heading {
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.spatialrisk-popup-label, .spatialrisk-popup-field {
+  color: #697078;
+  font-size: 11px;
+}
+.spatialrisk-popup-value {
+  margin-top: 2px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.spatialrisk-popup-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7e9;
+}
+.spatialrisk-popup-stat span, .spatialrisk-popup-stat strong {
+  display: block;
+}
+.spatialrisk-popup-stat strong {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.spatialrisk-popup-details {
+  margin-top: 15px;
+  padding-top: 10px;
+  border-top: 1px solid #e5e7e9;
+}
+.spatialrisk-popup-details summary {
+  cursor: pointer;
+  color: #4e5964;
+  font-size: 12px;
+}
+.spatialrisk-popup-details table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.spatialrisk-popup-details th, .spatialrisk-popup-details td {
+  padding: 4px 0;
+  border: 0;
+  vertical-align: top;
+  text-align: left;
+}
+.spatialrisk-popup-details th {
+  width: 48%;
+  padding-right: 10px;
+  color: #697078;
+  font-weight: 400;
+}

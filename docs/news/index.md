@@ -2,6 +2,197 @@
 
 ## spatialrisk (development version)
 
+- Clarified the boundary and distance conventions used by
+  [`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md)
+  and
+  [`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md).
+  Their reported scores at the same centre can differ; this
+  documentation does not change scoring.
+
+- Single-hotspot searches can opt into verified optimality bounds with
+  `max_relative_gap` and `time_limit`. The usual point and disk
+  workflows are unchanged. The result retains its existing spatial
+  tables, plus upper bound, relative gap and termination reason in an
+  attribute.
+
+- The point hotspot scorer now scales its squared-distance tolerance
+  with the squared radius. This prevents a fixed squared-metre allowance
+  from counting clearly out-of-range records at very small radii.
+
+- Continuous hotspot searches that fall back to a grid now retain a
+  previously evaluated trial centre if it scores higher. The result
+  remains marked as grid refinement, not a completed continuous search.
+
+- Automatic continuous hotspot screening now uses minimum distances
+  between raster-cell rectangles, including class-specific windows for
+  disk objects. Cells at the distance boundary remain eligible. The
+  public arguments, continuous scoring and grid search strategy are
+  unchanged.
+
+- Added optional object radii to
+  [`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md)
+  and
+  [`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md).
+  [`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md)
+  also evaluates polygon footprints directly.
+  [`polygon_to_disk()`](https://mharinga.github.io/spatialrisk/reference/polygon_to_disk.md)
+  converts polygons and multipolygons into minimum enclosing disks for
+  bounding polygonal accumulation.
+
+- Fixed
+  [`plot.hotspot()`](https://mharinga.github.io/spatialrisk/reference/plot.hotspot.md)
+  placing geographic data.frame results incorrectly when the stored
+  calculation CRS was mistaken for the input CRS.
+
+- Added piecewise-linear vulnerability curves with
+  [`damage_curve()`](https://mharinga.github.io/spatialrisk/reference/damage_curve.md)
+  and
+  [`predict_damage_ratio()`](https://mharinga.github.io/spatialrisk/reference/predict_damage_ratio.md),
+  including explicit extrapolation policies and curve plotting.
+  [`shift_damage_curve()`](https://mharinga.github.io/spatialrisk/reference/shift_damage_curve.md),
+  [`scale_damage_curve()`](https://mharinga.github.io/spatialrisk/reference/shift_damage_curve.md)
+  and
+  [`restrict_damage_curve()`](https://mharinga.github.io/spatialrisk/reference/shift_damage_curve.md)
+  support alternative assumptions while preserving the curve shape
+  between bound crossings.
+
+- [`add_damage_ratio()`](https://mharinga.github.io/spatialrisk/reference/add_damage_ratio.md)
+  applies one curve or named curves by vulnerability class.
+  [`add_scenario_loss()`](https://mharinga.github.io/spatialrisk/reference/add_scenario_loss.md)
+  applies the selected valuation basis to obtain conditional expected
+  monetary losses, without applying financial terms. Extracted hazard
+  columns retain descriptive metadata for checking curve compatibility.
+  See the “Vulnerability and damage modelling” vignette.
+
+- Added modular exposure and hazard building blocks without new
+  dependencies:
+  [`prepare_exposure()`](https://mharinga.github.io/spatialrisk/reference/prepare_exposure.md)
+  preserves point attributes and CRS and generates identifiers when
+  needed;
+  [`check_exposure()`](https://mharinga.github.io/spatialrisk/reference/check_exposure.md)
+  returns a structured quality report for tabular or sf input; and
+  [`add_risk_zone()`](https://mharinga.github.io/spatialrisk/reference/add_risk_zone.md)
+  assigns polygon zones without duplicating exposures or silently
+  resolving ambiguous boundaries.
+
+- [`hazard_layer()`](https://mharinga.github.io/spatialrisk/reference/hazard_layer.md)
+  combines a SpatRaster with descriptive metadata, and
+  [`read_hazard()`](https://mharinga.github.io/spatialrisk/reference/read_hazard.md)
+  opens user-supplied raster files.
+  [`add_hazard_intensity()`](https://mharinga.github.io/spatialrisk/reference/add_hazard_intensity.md)
+  extracts a selected layer at sf exposure locations using simple or
+  bilinear extraction. Categorical hazards cannot be interpolated;
+  missing intensities remain NA rather than zero. File-backed rasters
+  are retained, and only point geometries are transformed when CRS
+  differ. Added the self-contained “Exposure and hazard modelling”
+  vignette.
+
+- [`convert_crs_df()`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  now uses generic `x_from`, `y_from`, `x_to` and `y_to` argument names
+  for coordinate columns. The previous `lon_from`, `lat_from`, `lon_to`
+  and `lat_to` names remain as softly deprecated aliases. Supplying
+  conflicting values for an alias and its preferred argument raises an
+  error. Positional calls, default column names and numerical
+  transformations are unchanged.
+
+- [`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md),
+  [`prepare_spatialrisk()`](https://mharinga.github.io/spatialrisk/reference/prepare_spatialrisk.md),
+  and
+  [`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md)
+  accept an input `crs`;
+  [`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md)
+  accepts separate `crs_targets` and `crs_reference`, with a shared
+  `crs` option. Defaults for plain data frames remain EPSG:4326. Direct
+  `sf` POINT input is supported, detecting its geometry CRS and
+  preserving spatial output. Original record coordinates are preserved,
+  and hotspot centres are returned in the input CRS. Hotspot plots use
+  the stored CRS automatically. Input CRS handling preserves existing
+  EPSG:4326 results. Geographic radius queries retain Haversine
+  distances; projected queries now use Euclidean distances directly,
+  with known linear units converted to metres. This replaces the earlier
+  development-only conversion of projected inputs to EPSG:4326. Hotspots
+  use the input metre-based projected CRS by default, keeping the
+  EPSG:3035 default for geographic input; explicit `crs_metric` still
+  overrides this choice. Non-metre hotspot inputs require an explicit
+  metre-based calculation CRS. Missing/conflicting sf CRS, unsupported
+  geometries and reserved output-name conflicts produce informative
+  errors. Use the full name `crs_metric` for the calculation CRS: an old
+  `crs = ...` partial match in hotspot preparation or optimisation now
+  names the new input CRS argument instead. All previous positional
+  arguments retain their order.
+
+- [`convert_crs_df()`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  validates coordinates, CRS definitions and column names, rejects `sf`
+  input and prevents duplicate output columns. Empty data frames retain
+  their schema with the transformed coordinate names; `NULL` is still
+  returned unchanged. Added runnable examples for
+  [`convert_crs_df()`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  and
+  [`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md).
+
+- Hotspot-circle hover labels now identify the rank explicitly, for
+  example `Hotspot rank: 2`, instead of showing only the rank number.
+
+- [`plot.hotspot()`](https://mharinga.github.io/spatialrisk/reference/plot.hotspot.md)
+  defaults to `highlight_top = 0` (no highlighting). Optional
+  `highlight_top = "auto"` uses a deterministic two-class natural-break
+  split to identify a potential high-value group per hotspot. It is
+  marked only when its mean is at least twice the lower mean, the means
+  are separated by at least four pooled within-class standard
+  deviations, and it contributes at least 10% of the total. If no such
+  group qualifies, no records are highlighted; there is no forced
+  largest-record fallback. This is a visual heuristic, not a statistical
+  outlier test. Fixed counts (`1`, `3`, …) and `0` to disable
+  highlighting remain supported.
+
+- Hotspot records use circular markers only, with a contrasting double
+  ring for highlighted records. Ordinary dots are slightly larger, with
+  `point_size = 3.5` in both
+  [`plot.hotspot()`](https://mharinga.github.io/spatialrisk/reference/plot.hotspot.md)
+  and
+  [`map_points()`](https://mharinga.github.io/spatialrisk/reference/map_points.md).
+  Numeric `highlight_top` values such as `1` mark the largest individual
+  value within each hotspot. Set it to `3` to highlight the top three or
+  `0` to turn highlighting off; ties at the cutoff are included. Hover
+  labels now show both individual-value rank and value. Within-hotspot
+  highlighting is exclusive to hotspot plots.
+
+- [`plot.hotspot()`](https://mharinga.github.io/spatialrisk/reference/plot.hotspot.md)
+  and
+  [`map_points()`](https://mharinga.github.io/spatialrisk/reference/map_points.md)
+  add a thin white marker outline while `OpenStreetMap` or
+  `Esri.WorldImagery` is selected, restoring the original style on other
+  basemaps. Concentration plots use a compatible Leaflet renderer even
+  when mapview’s FlatGeobuf or WebGL backend is selected, and restore
+  the original settings afterwards. This prevents missing contributing
+  points.
+  [`map_points()`](https://mharinga.github.io/spatialrisk/reference/map_points.md)
+  now does the same, using Leaflet canvas rendering by default so
+  basemap-dependent outlines remain available for large point
+  portfolios. Hotspot popups now lead with the hotspot total, record
+  count and radius; contributing-record popups show the individual value
+  and within-hotspot rank, with original attributes under expandable
+  details.
+
+- Hotspot plots use viridis for hotspot rank, with matching point,
+  buffer and legend colours. The final 10% at the yellow end is omitted,
+  ending in yellow-green instead;
+  [`map_points()`](https://mharinga.github.io/spatialrisk/reference/map_points.md)
+  retains the full palette. Smaller points have no outline and 0.65
+  opacity. New `point_size`, `point_alpha`, and `size_by` arguments
+  control their appearance; the default sizes reflect individual-value
+  rank within each hotspot and are bounded between 1.75 and 3.5 pixels.
+  Constant and amount-based sizing remain available. Popups include
+  within-hotspot rank, while geographic hotspot circles retain the
+  search radius. `max.rad` remains an alias for `point_size`. Custom
+  `color1` colours also apply when several hotspots are shown.
+
+- [`map_points()`](https://mharinga.github.io/spatialrisk/reference/map_points.md)
+  now exposes `point_size`, `point_alpha`, and `palette`. Defaults use a
+  3.5-pixel point radius, 0.65 fill opacity, the viridis palette, and no
+  point outlines. Existing mapview styling overrides through `...`
+  remain supported.
+
 ## spatialrisk 0.8.4
 
 CRAN release: 2026-10-16

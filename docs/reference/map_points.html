@@ -49,7 +49,10 @@ point coordinates, optionally colored by a selected variable.</p>
 <span>  at <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  layer_name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  basemaps <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Esri.WorldGrayCanvas"</span>, <span class="st">"OpenStreetMap"</span>, <span class="st">"Esri.WorldImagery"</span><span class="op">)</span></span>
+<span>  basemaps <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Esri.WorldGrayCanvas"</span>, <span class="st">"OpenStreetMap"</span>, <span class="st">"Esri.WorldImagery"</span><span class="op">)</span>,</span>
+<span>  point_size <span class="op">=</span> <span class="fl">3.5</span>,</span>
+<span>  point_alpha <span class="op">=</span> <span class="fl">0.65</span>,</span>
+<span>  palette <span class="op">=</span> <span class="st">"viridis"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -58,7 +61,8 @@ point coordinates, optionally colored by a selected variable.</p>
 
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
-<dd><p>A data.frame containing columns for longitude and latitude.</p></dd>
+<dd><p>A data.frame containing coordinate columns, or an <code>sf</code>
+object with non-empty XY POINT geometries.</p></dd>
 
 
 <dt id="arg-value">value<a class="anchor" aria-label="anchor" href="#arg-value"></a></dt>
@@ -67,18 +71,22 @@ visualized. If <code>NULL</code>, points are mapped without a color variable.</p
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>A string with the name of the column containing longitude
-values. Default is <code>"lon"</code>.</p></dd>
+<dd><p>A string with the name of the first coordinate column (longitude
+or projected x). Default is <code>"lon"</code>. Coordinates are interpreted in
+<code>crs</code> (EPSG:4326 by default). Ignored for <code>sf</code> input.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>A string with the name of the column containing latitude
-values. Default is <code>"lat"</code>.</p></dd>
+<dd><p>A string with the name of the second coordinate column (latitude
+or projected y). Default is <code>"lat"</code>. Coordinates must use the same
+input <code>crs</code> as <code>lon</code>. Ignored for <code>sf</code> input.</p></dd>
 
 
 <dt id="arg-crs">crs<a class="anchor" aria-label="anchor" href="#arg-crs"></a></dt>
-<dd><p>Integer; EPSG code for the coordinate reference system.
-Default is <code>4326</code>.</p></dd>
+<dd><p>Input CRS as an EPSG code, character definition, or
+<code><a href="https://r-spatial.github.io/sf/reference/st_crs.html" class="external-link">sf::st_crs()</a></code> object. Defaults to <code>4326</code> for plain data frames.
+<code>sf</code> inputs use their geometry CRS automatically; explicit conflicting
+CRS arguments are rejected.</p></dd>
 
 
 <dt id="arg-at">at<a class="anchor" aria-label="anchor" href="#arg-at"></a></dt>
@@ -90,7 +98,17 @@ Default is <code>4326</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments passed to <code><a href="https://r-spatial.github.io/mapview/reference/mapView.html" class="external-link">mapview::mapview()</a></code>.</p></dd>
+<dd><p>Additional arguments passed to <code><a href="https://r-spatial.github.io/mapview/reference/mapView.html" class="external-link">mapview::mapview()</a></code>.
+The mapview arguments <code>cex</code>, <code>alpha.regions</code>, and
+<code>col.regions</code> override <code>point_size</code>, <code>point_alpha</code>, and
+<code>palette</code>, respectively. Points have no outline by default;
+supply <code>lwd</code> to change the outline width. Markers gain a thin white
+outline on <code>"OpenStreetMap"</code> and <code>"Esri.WorldImagery"</code>; switching to
+other basemaps restores the original style. Maps use Leaflet canvas
+rendering by default so this also works when mapview is configured to use
+FlatGeobuf or WebGL. Global mapview settings are restored after rendering.
+Supply <code>canvas = FALSE</code> for SVG rendering. An explicit <code>gl = TRUE</code>
+uses WebGL instead and bypasses the automatic basemap outlines.</p></dd>
 
 
 <dt id="arg-basemaps">basemaps<a class="anchor" aria-label="anchor" href="#arg-basemaps"></a></dt>
@@ -98,6 +116,22 @@ Default is <code>4326</code>.</p></dd>
 is shown initially; the others are available in the layer control.
 Defaults to <code>"Esri.WorldGrayCanvas"</code>, <code>"OpenStreetMap"</code>, and
 <code>"Esri.WorldImagery"</code>. Passed to <code><a href="https://r-spatial.github.io/mapview/reference/mapView.html" class="external-link">mapview::mapview()</a></code>.</p></dd>
+
+
+<dt id="arg-point-size">point_size<a class="anchor" aria-label="anchor" href="#arg-point-size"></a></dt>
+<dd><p>A positive number giving the point radius in screen
+pixels. Default is <code>3.5</code>; the size is constant across records.</p></dd>
+
+
+<dt id="arg-point-alpha">point_alpha<a class="anchor" aria-label="anchor" href="#arg-point-alpha"></a></dt>
+<dd><p>Point fill opacity between <code>0</code> (transparent) and
+<code>1</code> (opaque). Default is <code>0.65</code>.</p></dd>
+
+
+<dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
+<dd><p>A palette name from <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">grDevices::hcl.pals()</a></code>, a vector
+of colors, or a function returning <code>n</code> colors. Default is
+<code>"viridis"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -110,6 +144,8 @@ Defaults to <code>"Esri.WorldGrayCanvas"</code>, <code>"OpenStreetMap"</code>, a
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span><span class="fu">map_points</span><span class="op">(</span><span class="va">Groningen</span>, value <span class="op">=</span> <span class="st">"amount"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">map_points</span><span class="op">(</span><span class="va">Groningen</span>, value <span class="op">=</span> <span class="st">"amount"</span>, basemaps <span class="op">=</span> <span class="st">"OpenStreetMap"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">map_points</span><span class="op">(</span><span class="va">Groningen</span>, value <span class="op">=</span> <span class="st">"amount"</span>, point_size <span class="op">=</span> <span class="fl">4</span>,</span></span>
+<span class="r-in"><span>           point_alpha <span class="op">=</span> <span class="fl">0.8</span>, palette <span class="op">=</span> <span class="st">"cividis"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

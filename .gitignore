@@ -1,5 +1,11 @@
 packrat/lib*/
 .Rproj.user
+.DS_Store
+.Rhistory
+.RData
+.Ruserdata
+*.Rcheck/
+/spatialrisk_*.tar.gz
 
 inst/doc
 .positai

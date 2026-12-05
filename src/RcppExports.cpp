@@ -10,6 +10,77 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// disk_index_cpp
+SEXP disk_index_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector radius, Rcpp::NumericVector value, Rcpp::IntegerVector group);
+RcppExport SEXP _spatialrisk_disk_index_cpp(SEXP xSEXP, SEXP ySEXP, SEXP radiusSEXP, SEXP valueSEXP, SEXP groupSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type value(valueSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
+    rcpp_result_gen = Rcpp::wrap(disk_index_cpp(x, y, radius, value, group));
+    return rcpp_result_gen;
+END_RCPP
+}
+// disk_scores_cpp
+Rcpp::NumericVector disk_scores_cpp(SEXP index, Rcpp::NumericVector x, Rcpp::NumericVector y, bool progress);
+RcppExport SEXP _spatialrisk_disk_scores_cpp(SEXP indexSEXP, SEXP xSEXP, SEXP ySEXP, SEXP progressSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type index(indexSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< bool >::type progress(progressSEXP);
+    rcpp_result_gen = Rcpp::wrap(disk_scores_cpp(index, x, y, progress));
+    return rcpp_result_gen;
+END_RCPP
+}
+// disk_members_cpp
+Rcpp::IntegerVector disk_members_cpp(SEXP index, double x, double y);
+RcppExport SEXP _spatialrisk_disk_members_cpp(SEXP indexSEXP, SEXP xSEXP, SEXP ySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type index(indexSEXP);
+    Rcpp::traits::input_parameter< double >::type x(xSEXP);
+    Rcpp::traits::input_parameter< double >::type y(ySEXP);
+    rcpp_result_gen = Rcpp::wrap(disk_members_cpp(index, x, y));
+    return rcpp_result_gen;
+END_RCPP
+}
+// disk_cell_bounds_cpp
+Rcpp::List disk_cell_bounds_cpp(SEXP index, Rcpp::NumericVector x, Rcpp::NumericVector y, double half, bool collect_anchors);
+RcppExport SEXP _spatialrisk_disk_cell_bounds_cpp(SEXP indexSEXP, SEXP xSEXP, SEXP ySEXP, SEXP halfSEXP, SEXP collect_anchorsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type index(indexSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< double >::type half(halfSEXP);
+    Rcpp::traits::input_parameter< bool >::type collect_anchors(collect_anchorsSEXP);
+    rcpp_result_gen = Rcpp::wrap(disk_cell_bounds_cpp(index, x, y, half, collect_anchors));
+    return rcpp_result_gen;
+END_RCPP
+}
+// disk_sweep_cpp
+Rcpp::List disk_sweep_cpp(SEXP index, Rcpp::IntegerVector anchors, Rcpp::LogicalVector retained, Rcpp::NumericVector raster);
+RcppExport SEXP _spatialrisk_disk_sweep_cpp(SEXP indexSEXP, SEXP anchorsSEXP, SEXP retainedSEXP, SEXP rasterSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type index(indexSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type anchors(anchorsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::LogicalVector >::type retained(retainedSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type raster(rasterSEXP);
+    rcpp_result_gen = Rcpp::wrap(disk_sweep_cpp(index, anchors, retained, raster));
+    return rcpp_result_gen;
+END_RCPP
+}
 // concentration_loop_cpp
 Rcpp::DataFrame concentration_loop_cpp(Rcpp::DataFrame sub, Rcpp::DataFrame ref, double radius, bool display_progress, double r);
 RcppExport SEXP _spatialrisk_concentration_loop_cpp(SEXP subSEXP, SEXP refSEXP, SEXP radiusSEXP, SEXP display_progressSEXP, SEXP rSEXP) {
@@ -39,15 +110,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // concentration_loop_xy_cpp
-Rcpp::DataFrame concentration_loop_xy_cpp(Rcpp::DataFrame sub, Rcpp::DataFrame ref, double radius);
-RcppExport SEXP _spatialrisk_concentration_loop_xy_cpp(SEXP subSEXP, SEXP refSEXP, SEXP radiusSEXP) {
+Rcpp::DataFrame concentration_loop_xy_cpp(Rcpp::DataFrame sub, Rcpp::DataFrame ref, double radius, bool display_progress);
+RcppExport SEXP _spatialrisk_concentration_loop_xy_cpp(SEXP subSEXP, SEXP refSEXP, SEXP radiusSEXP, SEXP display_progressSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::DataFrame >::type sub(subSEXP);
     Rcpp::traits::input_parameter< Rcpp::DataFrame >::type ref(refSEXP);
     Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
-    rcpp_result_gen = Rcpp::wrap(concentration_loop_xy_cpp(sub, ref, radius));
+    Rcpp::traits::input_parameter< bool >::type display_progress(display_progressSEXP);
+    rcpp_result_gen = Rcpp::wrap(concentration_loop_xy_cpp(sub, ref, radius, display_progress));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -285,6 +357,111 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// hotspot_verified_domain_cpp
+Rcpp::List hotspot_verified_domain_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector size, Rcpp::NumericVector weight, double radius);
+RcppExport SEXP _spatialrisk_hotspot_verified_domain_cpp(SEXP xSEXP, SEXP ySEXP, SEXP sizeSEXP, SEXP weightSEXP, SEXP radiusSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type size(sizeSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type weight(weightSEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    rcpp_result_gen = Rcpp::wrap(hotspot_verified_domain_cpp(x, y, size, weight, radius));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hotspot_verified_trials_cpp
+Rcpp::List hotspot_verified_trials_cpp(Rcpp::NumericVector cx, Rcpp::NumericVector cy, Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector rlo, Rcpp::NumericVector weight);
+RcppExport SEXP _spatialrisk_hotspot_verified_trials_cpp(SEXP cxSEXP, SEXP cySEXP, SEXP xSEXP, SEXP ySEXP, SEXP rloSEXP, SEXP weightSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cx(cxSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type cy(cySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rlo(rloSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type weight(weightSEXP);
+    rcpp_result_gen = Rcpp::wrap(hotspot_verified_trials_cpp(cx, cy, x, y, rlo, weight));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hotspot_verified_focal_cpp
+Rcpp::NumericVector hotspot_verified_focal_cpp(Rcpp::NumericVector ex, Rcpp::NumericVector ey, Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector rhi, Rcpp::NumericVector weight, Rcpp::IntegerVector group, double seconds);
+RcppExport SEXP _spatialrisk_hotspot_verified_focal_cpp(SEXP exSEXP, SEXP eySEXP, SEXP xSEXP, SEXP ySEXP, SEXP rhiSEXP, SEXP weightSEXP, SEXP groupSEXP, SEXP secondsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type ex(exSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type ey(eySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rhi(rhiSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type weight(weightSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< double >::type seconds(secondsSEXP);
+    rcpp_result_gen = Rcpp::wrap(hotspot_verified_focal_cpp(ex, ey, x, y, rhi, weight, group, seconds));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hotspot_verified_cells_cpp
+Rcpp::NumericVector hotspot_verified_cells_cpp(Rcpp::IntegerVector cells, Rcpp::NumericVector ex, Rcpp::NumericVector ey, Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector rhi, Rcpp::NumericVector weight, double seconds);
+RcppExport SEXP _spatialrisk_hotspot_verified_cells_cpp(SEXP cellsSEXP, SEXP exSEXP, SEXP eySEXP, SEXP xSEXP, SEXP ySEXP, SEXP rhiSEXP, SEXP weightSEXP, SEXP secondsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type cells(cellsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type ex(exSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type ey(eySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rhi(rhiSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type weight(weightSEXP);
+    Rcpp::traits::input_parameter< double >::type seconds(secondsSEXP);
+    rcpp_result_gen = Rcpp::wrap(hotspot_verified_cells_cpp(cells, ex, ey, x, y, rhi, weight, seconds));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hotspot_verified_gap_cpp
+double hotspot_verified_gap_cpp(double lower, double upper);
+RcppExport SEXP _spatialrisk_hotspot_verified_gap_cpp(SEXP lowerSEXP, SEXP upperSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type lower(lowerSEXP);
+    Rcpp::traits::input_parameter< double >::type upper(upperSEXP);
+    rcpp_result_gen = Rcpp::wrap(hotspot_verified_gap_cpp(lower, upper));
+    return rcpp_result_gen;
+END_RCPP
+}
+// hotspot_verified_percent_cpp
+double hotspot_verified_percent_cpp(double gap);
+RcppExport SEXP _spatialrisk_hotspot_verified_percent_cpp(SEXP gapSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< double >::type gap(gapSEXP);
+    rcpp_result_gen = Rcpp::wrap(hotspot_verified_percent_cpp(gap));
+    return rcpp_result_gen;
+END_RCPP
+}
+// points_in_radius_xy_cpp
+Rcpp::DataFrame points_in_radius_xy_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector x_centres, Rcpp::NumericVector y_centres, double radius);
+RcppExport SEXP _spatialrisk_points_in_radius_xy_cpp(SEXP xSEXP, SEXP ySEXP, SEXP x_centresSEXP, SEXP y_centresSEXP, SEXP radiusSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x_centres(x_centresSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y_centres(y_centresSEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    rcpp_result_gen = Rcpp::wrap(points_in_radius_xy_cpp(x, y, x_centres, y_centres, radius));
+    return rcpp_result_gen;
+END_RCPP
+}
 // points_in_radius_cpp
 Rcpp::DataFrame points_in_radius_cpp(Rcpp::DataFrame x, double lat_center, double lon_center, double radius, double r);
 RcppExport SEXP _spatialrisk_points_in_radius_cpp(SEXP xSEXP, SEXP lat_centerSEXP, SEXP lon_centerSEXP, SEXP radiusSEXP, SEXP rSEXP) {
@@ -367,9 +544,14 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_spatialrisk_disk_index_cpp", (DL_FUNC) &_spatialrisk_disk_index_cpp, 5},
+    {"_spatialrisk_disk_scores_cpp", (DL_FUNC) &_spatialrisk_disk_scores_cpp, 4},
+    {"_spatialrisk_disk_members_cpp", (DL_FUNC) &_spatialrisk_disk_members_cpp, 3},
+    {"_spatialrisk_disk_cell_bounds_cpp", (DL_FUNC) &_spatialrisk_disk_cell_bounds_cpp, 5},
+    {"_spatialrisk_disk_sweep_cpp", (DL_FUNC) &_spatialrisk_disk_sweep_cpp, 4},
     {"_spatialrisk_concentration_loop_cpp", (DL_FUNC) &_spatialrisk_concentration_loop_cpp, 5},
     {"_spatialrisk_block_loop_cpp", (DL_FUNC) &_spatialrisk_block_loop_cpp, 3},
-    {"_spatialrisk_concentration_loop_xy_cpp", (DL_FUNC) &_spatialrisk_concentration_loop_xy_cpp, 3},
+    {"_spatialrisk_concentration_loop_xy_cpp", (DL_FUNC) &_spatialrisk_concentration_loop_xy_cpp, 4},
     {"_spatialrisk_concentration_loop_cpp2", (DL_FUNC) &_spatialrisk_concentration_loop_cpp2, 3},
     {"_spatialrisk_indexed_grid_best_cpp", (DL_FUNC) &_spatialrisk_indexed_grid_best_cpp, 9},
     {"_spatialrisk_indexed_concentration_best_cpp", (DL_FUNC) &_spatialrisk_indexed_concentration_best_cpp, 8},
@@ -384,6 +566,13 @@ static const R_CallMethodDef CallEntries[] = {
     {"_spatialrisk_expand_grid_cpp", (DL_FUNC) &_spatialrisk_expand_grid_cpp, 2},
     {"_spatialrisk_filter_full_cpp", (DL_FUNC) &_spatialrisk_filter_full_cpp, 3},
     {"_spatialrisk_max_conc_per_cell_cpp", (DL_FUNC) &_spatialrisk_max_conc_per_cell_cpp, 6},
+    {"_spatialrisk_hotspot_verified_domain_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_domain_cpp, 5},
+    {"_spatialrisk_hotspot_verified_trials_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_trials_cpp, 6},
+    {"_spatialrisk_hotspot_verified_focal_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_focal_cpp, 8},
+    {"_spatialrisk_hotspot_verified_cells_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_cells_cpp, 8},
+    {"_spatialrisk_hotspot_verified_gap_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_gap_cpp, 2},
+    {"_spatialrisk_hotspot_verified_percent_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_percent_cpp, 1},
+    {"_spatialrisk_points_in_radius_xy_cpp", (DL_FUNC) &_spatialrisk_points_in_radius_xy_cpp, 5},
     {"_spatialrisk_points_in_radius_cpp", (DL_FUNC) &_spatialrisk_points_in_radius_cpp, 5},
     {"_spatialrisk_points_in_radius_multi_cpp", (DL_FUNC) &_spatialrisk_points_in_radius_multi_cpp, 5},
     {"_spatialrisk_haversine_loop_cpp0", (DL_FUNC) &_spatialrisk_haversine_loop_cpp0, 4},

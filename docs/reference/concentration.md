@@ -35,19 +35,31 @@ concentration(
 
 - lon_sub:
 
-  Deprecated. Use `lon_targets` instead.
+  Deprecated. Use `lon_targets` instead. Coordinates must be in decimal
+  degrees (EPSG:4326). For another CRS, first use
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  with the source CRS as `crs_from` and `crs_to = 4326`.
 
 - lat_sub:
 
-  Deprecated. Use `lat_targets` instead.
+  Deprecated. Use `lat_targets` instead. Coordinates must be in decimal
+  degrees (EPSG:4326); see
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for conversion.
 
 - lon_full:
 
-  Deprecated. Use `lon_reference` instead.
+  Deprecated. Use `lon_reference` instead. Coordinates must be in
+  decimal degrees (EPSG:4326). For another CRS, first use
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  with the source CRS as `crs_from` and `crs_to = 4326`.
 
 - lat_full:
 
-  Deprecated. Use `lat_reference` instead.
+  Deprecated. Use `lat_reference` instead. Coordinates must be in
+  decimal degrees (EPSG:4326); see
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for conversion.
 
 - radius:
 

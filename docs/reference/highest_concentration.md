@@ -32,11 +32,16 @@ highest_concentration(
 
 - lon:
 
-  Deprecated. Longitude column.
+  Deprecated. Longitude column in decimal degrees (EPSG:4326). For data
+  in another CRS, first use
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  with the source CRS as `crs_from` and `crs_to = 4326`.
 
 - lat:
 
-  Deprecated. Latitude column.
+  Deprecated. Latitude column in decimal degrees (EPSG:4326). See
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for CRS conversion.
 
 - lowerbound:
 

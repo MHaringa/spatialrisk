@@ -17,12 +17,15 @@ articles:
     contents:
       - fixed-radius-concentration
       - visualisation
+      - exposure-hazard-modelling
+      - vulnerability-damage-modelling
 
 reference:
   - title: "Reference"
     desc: >
       `spatialrisk` is organised around fixed-radius aggregation, hotspot
-      detection, polygon-based spatial reporting, and supporting spatial data.
+      detection, exposure preparation, hazard extraction, vulnerability modelling,
+      polygon-based spatial reporting, and supporting spatial data.
       Most users can start with the core functions below, while lower-level
       workflow functions are available for more advanced use.
   - title: "Core functions"
@@ -33,12 +36,40 @@ reference:
       - radius_sum
       - points_within_radius
       - summarise_points_by_polygon
+  - title: "Exposure"
+    desc: >
+      Prepare and assess point exposures, and assign geographical risk zones.
+    contents:
+      - prepare_exposure
+      - check_exposure
+      - add_risk_zone
+  - title: "Hazard"
+    desc: >
+      Describe raster hazards and extract intensity at exposure locations.
+    contents:
+      - hazard_layer
+      - read_hazard
+      - add_hazard_intensity
+  - title: "Vulnerability and damage modelling"
+    desc: >
+      Define damage curves, adjust vulnerability assumptions and calculate
+      conditional scenario losses.
+    contents:
+      - damage_curve
+      - predict_damage_ratio
+      - shift_damage_curve
+      - scale_damage_curve
+      - restrict_damage_curve
+      - add_damage_ratio
+      - add_scenario_loss
   - title: "Fixed-radius aggregation"
     desc: >
-      Evaluate point-level values and observations within a fixed radius.
+      Evaluate point, disk and polygon objects within a fixed radius and
+      construct enclosing disks for polygonal objects.
     contents:
       - points_within_radius
       - radius_sum
+      - polygon_to_disk
   - title: "Concentration and hotspot detection"
     desc: >
       Find maximum fixed-radius concentrations and inspect the search workflow.
@@ -83,7 +114,7 @@ reference:
       - knmi_stations
   - title: "Spatial utilities"
     desc: >
-      General coordinate conversion, distance, and simple spatial display helpers.
+      General coordinate transformation, distance, and simple spatial display helpers.
     contents:
       - haversine
       - convert_crs_df

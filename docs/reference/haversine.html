@@ -52,22 +52,26 @@ distance or "as the crow flies".</p>
 
 <dl><dt id="arg-lat-from">lat_from<a class="anchor" aria-label="anchor" href="#arg-lat-from"></a></dt>
 <dd><p>Numeric. Latitude(s) of the starting point(s) in decimal
-degrees (EPSG:4326).</p></dd>
+degrees (EPSG:4326). See <code><a href="convert_crs_df.html">convert_crs_df</a></code> for CRS conversion.</p></dd>
 
 
 <dt id="arg-lon-from">lon_from<a class="anchor" aria-label="anchor" href="#arg-lon-from"></a></dt>
 <dd><p>Numeric. Longitude(s) of the starting point(s) in decimal
-degrees (EPSG:4326).</p></dd>
+degrees (EPSG:4326). For points in another CRS, first transform their
+coordinate data frame with <code><a href="convert_crs_df.html">convert_crs_df</a></code>, specifying the source CRS
+as <code>crs_from</code> and <code>crs_to = 4326</code>, then extract the coordinate vectors.</p></dd>
 
 
 <dt id="arg-lat-to">lat_to<a class="anchor" aria-label="anchor" href="#arg-lat-to"></a></dt>
 <dd><p>Numeric. Latitude(s) of the destination point(s) in decimal
-degrees (EPSG:4326).</p></dd>
+degrees (EPSG:4326). See <code><a href="convert_crs_df.html">convert_crs_df</a></code> for CRS conversion.</p></dd>
 
 
 <dt id="arg-lon-to">lon_to<a class="anchor" aria-label="anchor" href="#arg-lon-to"></a></dt>
 <dd><p>Numeric. Longitude(s) of the destination point(s) in decimal
-degrees (EPSG:4326).</p></dd>
+degrees (EPSG:4326). For points in another CRS, first transform their
+coordinate data frame with <code><a href="convert_crs_df.html">convert_crs_df</a></code>, specifying the source CRS
+as <code>crs_from</code> and <code>crs_to = 4326</code>, then extract the coordinate vectors.</p></dd>
 
 
 <dt id="arg-r">r<a class="anchor" aria-label="anchor" href="#arg-r"></a></dt>

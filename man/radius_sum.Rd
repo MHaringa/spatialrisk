@@ -14,29 +14,35 @@ radius_sum(
   lat_reference = "lat",
   radius = 200,
   progress = TRUE,
-  result_col = "radius_sum"
+  result_col = "radius_sum",
+  crs_targets = 4326,
+  crs_reference = 4326,
+  crs = 4326,
+  object_radius = NULL
 )
 }
 \arguments{
 \item{targets}{A data.frame of target points for which sums are calculated.
-Must include at least columns for longitude and latitude.}
+Must include at least two coordinate columns in \code{crs_targets}.
+An \code{sf} POINT object can be supplied instead.}
 
 \item{reference}{A data.frame containing reference points. Must include at least
-columns for longitude, latitude, and the value of interest to summarize.}
+two coordinate columns in \code{crs_reference} and the value to summarize.
+An \code{sf} POINT, POLYGON or MULTIPOLYGON object can be supplied instead.}
 
 \item{value}{A string giving the name of the column in `reference` to be summed.}
 
-\item{lon_targets}{A string with the name of the longitude column in `targets`.
-Default is `"lon"`.}
+\item{lon_targets}{A string naming the first target coordinate column
+(longitude or projected x), in \code{crs_targets}. Default is \code{"lon"}.}
 
-\item{lat_targets}{A string with the name of the latitude column in `targets`.
-Default is `"lat"`.}
+\item{lat_targets}{A string naming the second target coordinate column
+(latitude or projected y), in \code{crs_targets}. Default is \code{"lat"}.}
 
-\item{lon_reference}{A string with the name of the longitude column in `reference`.
-Default is `"lon"`.}
+\item{lon_reference}{A string naming the first reference coordinate column
+(longitude or projected x), in \code{crs_reference}. Default is \code{"lon"}.}
 
-\item{lat_reference}{A string with the name of the latitude column in `reference`.
-Default is `"lat"`.}
+\item{lat_reference}{A string naming the second reference coordinate column
+(latitude or projected y), in \code{crs_reference}. Default is \code{"lat"}.}
 
 \item{radius}{Numeric. Radius of the circle in meters. Must be positive
 (default: 200).}
@@ -45,18 +51,58 @@ Default is `"lat"`.}
 
 \item{result_col}{A string giving the name of the output column.
 Default is `"radius_sum"`.}
+
+\item{crs_targets}{Input CRS of \code{targets}, as an EPSG code, character CRS
+definition, or \code{sf::st_crs()} object. Defaults to \code{crs} for plain
+data frames; \code{sf} inputs use their stored CRS. Coordinate-column
+arguments are ignored for \code{sf} inputs.}
+
+\item{crs_reference}{Input CRS of \code{reference}, in the same formats as
+\code{crs_targets}, with the same default and \code{sf} behaviour.
+The two data sets may use different CRS definitions. Explicit CRS
+arguments must agree with any \code{sf} geometry CRS.}
+
+\item{crs}{Shared input CRS for plain data frames. Default is \code{4326}.
+Explicit \code{crs_targets} or \code{crs_reference} take precedence.}
+
+\item{object_radius}{Disk radii in metres: one non-negative number, a numeric
+vector in reference row order, or the name of a numeric reference column.
+\code{NULL} (default) or all zero uses the original point calculation.
+Do not supply this argument with polygonal reference objects.}
 }
 \value{
 A data.frame equal to `targets` with an additional numeric column
   named by `result_col` containing the summed values from `reference`.
+  Target coordinates and column names are preserved in their original CRS.
+  \code{sf} targets return an \code{sf} object with their original geometry.
 }
 \description{
-Calculates the sum of all observations from a reference data set
-that fall within a given radius (in meters) of each target point.
+Sums reference weights within a fixed radius of each target
+point. Reference objects can be points, disks, or polygonal geometries.
 }
 \details{
 This function uses a C++ backend for efficient distance calculations
-(Haversine formula).
+with Haversine distances when both inputs are geographic. If either input
+is projected, Euclidean distances are used in the target CRS when projected,
+otherwise in the reference CRS. The other input is aligned to that CRS only
+when necessary. Linear units are converted to meters. Use a projected CRS
+suitable for distance calculations in the study area. The legacy point
+route excludes records at exactly \code{radius}.
+
+A point score at a centre returned by \code{\link{concentration_hotspot}}
+need not reproduce the hotspot value, even in the same projected CRS:
+the ordinary search uses a closed comparison with a numerical allowance.
+Use the hotspot's contributing records to reconcile its reported score.
+This function does not verify a bound on the continuous optimum.
+
+The disk and polygon routes use planar distances and include boundary
+contact, up to a small floating-point guard. A reference disk contributes
+when its centre is within \code{radius + object_radius} of the target.
+If both disk inputs are geographic, project at least one to a suitable
+planar CRS first. Polygonal references must be valid, non-empty 2-D
+geometries in a projected CRS. Their minimum distance to the target is
+evaluated without approximating the target circle. A multipart object
+contributes its weight at most once. All radii are in metres.
 }
 \examples{
 targets <- data.frame(location = c("p1", "p2"),
@@ -69,6 +115,19 @@ reference <- data.frame(lon = c(6.5614, 6.5620, 6.5630),
 
 radius_sum(targets, reference, value = "amount", radius = 100,
            progress = FALSE)
+
+# Targets and reference points can use different input CRS definitions.
+projected <- convert_crs_df(targets, 4326, 28992,
+  x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
+radius_sum(projected, reference, "amount", lon_targets = "x",
+  lat_targets = "y", crs_targets = 28992, progress = FALSE)
+
+points_sf <- sf::st_as_sf(reference, coords = c("lon", "lat"), crs = 4326)
+radius_sum(points_sf, points_sf, "amount", progress = FALSE)
+
+centres <- sf::st_transform(points_sf, 28992)
+radius_sum(centres, centres, "amount", radius = 30,
+           object_radius = c(5, 10, 4), progress = FALSE)
 
 }
 \author{

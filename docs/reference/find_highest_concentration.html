@@ -83,11 +83,14 @@ instead.</p>
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>Deprecated wrapper argument.</p></dd>
+<dd><p>Deprecated wrapper argument. Longitude column in decimal degrees
+(EPSG:4326). For data in another CRS, first use <code><a href="convert_crs_df.html">convert_crs_df</a></code> with the
+source CRS as <code>crs_from</code> and <code>crs_to = 4326</code>.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>Deprecated wrapper argument.</p></dd>
+<dd><p>Deprecated wrapper argument. Latitude column in decimal degrees
+(EPSG:4326). See <code><a href="convert_crs_df.html">convert_crs_df</a></code> for CRS conversion.</p></dd>
 
 
 <dt id="arg-crs-metric">crs_metric<a class="anchor" aria-label="anchor" href="#arg-crs-metric"></a></dt>

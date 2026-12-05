@@ -147,8 +147,9 @@ choropleth(municipality_exposure, value = "amount_sum", mode = "view",
 The same `basemaps` argument is available for
 [`map_points()`](https://mharinga.github.io/spatialrisk/reference/map_points.md)
 and hotspot or workflow
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods, for
-example `map_points(point_exposures, basemaps = "OpenStreetMap")`.
+[`plot()`](https://rspatial.github.io/terra/reference/plot.html)
+methods, for example
+`map_points(point_exposures, basemaps = "OpenStreetMap")`.
 
 ## Interpreting the map
 

@@ -92,11 +92,14 @@ selected for refinement in the current iteration.</p></dd>
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>longitude column name.</p></dd>
+<dd><p>Longitude column name in <code>dff</code>, in decimal degrees (EPSG:4326).
+For observations in another CRS, first use <code><a href="convert_crs_df.html">convert_crs_df</a></code> with the
+source CRS as <code>crs_from</code> and <code>crs_to = 4326</code>.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>latitude column name.</p></dd>
+<dd><p>Latitude column name in <code>dff</code>, in decimal degrees (EPSG:4326).
+See <code><a href="convert_crs_df.html">convert_crs_df</a></code> for CRS conversion.</p></dd>
 
 </dl></div>
     <div class="section level2">

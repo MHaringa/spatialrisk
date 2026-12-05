@@ -98,7 +98,7 @@ Netherlands.</li>
 <span></span>
 <span><span class="va">point_exposures</span> <span class="op">&lt;-</span> <span class="va">insurance</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lon"</span>, <span class="st">"lat"</span>, <span class="st">"amount"</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">point_exposures</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rspatial.github.io/terra/reference/headtail.html" class="external-link">head</a></span><span class="op">(</span><span class="va">point_exposures</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 3</span></span></span>
 <span><span class="co">#&gt;     lon   lat amount</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
@@ -193,7 +193,7 @@ available in the basemap selector. Set <code>basemaps</code> in
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/choropleth.html">choropleth</a></span><span class="op">(</span><span class="va">municipality_exposure</span>, value <span class="op">=</span> <span class="st">"amount_sum"</span>, mode <span class="op">=</span> <span class="st">"view"</span>,</span>
 <span>           basemaps <span class="op">=</span> <span class="st">"Esri.WorldImagery"</span><span class="op">)</span></span></code></pre></div>
 <p>The same <code>basemaps</code> argument is available for
-<code><a href="../reference/map_points.html">map_points()</a></code> and hotspot or workflow <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>
+<code><a href="../reference/map_points.html">map_points()</a></code> and hotspot or workflow <code><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot()</a></code>
 methods, for example
 <code>map_points(point_exposures, basemaps = "OpenStreetMap")</code>.</p>
 </div>

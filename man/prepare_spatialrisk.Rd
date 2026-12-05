@@ -14,7 +14,8 @@ prepare_spatialrisk(
   cell_size = 100,
   lon = "lon",
   lat = "lat",
-  crs_metric = 3035
+  crs_metric = 3035,
+  crs = 4326
 )
 
 select_candidates(
@@ -43,8 +44,9 @@ optimize_hotspot(
 }
 \arguments{
 \item{data}{A data.frame containing point-level exposures. Must include
-longitude and latitude in EPSG:4326 and the value of interest. Coordinates
-are projected internally to `crs_metric`.}
+two coordinate columns in \code{crs} and the value of interest. Coordinates
+are projected internally to \code{crs_metric}.
+\code{sf} objects with non-empty XY POINT geometries are also accepted.}
 
 \item{value}{A string giving the numeric column in `data` to aggregate
 within each radius.}
@@ -54,12 +56,24 @@ within each radius.}
 \item{cell_size}{Numeric. Size of the raster cells used for the initial
 screening raster.}
 
-\item{lon}{A string giving the longitude column in `data`.}
+\item{lon}{A string giving the first coordinate column in \code{data}
+(longitude or projected x), interpreted in \code{crs}.
+Ignored for \code{sf} input.}
 
-\item{lat}{A string giving the latitude column in `data`.}
+\item{lat}{A string giving the second coordinate column in \code{data}
+(latitude or projected y), interpreted in \code{crs}.
+Ignored for \code{sf} input.}
 
-\item{crs_metric}{Numeric. EPSG code for a projected CRS with meter units.
-The default `3035` is ETRS89 / LAEA Europe.}
+\item{crs_metric}{Projected calculation CRS with meter units, as an EPSG
+code, character definition, or \code{sf::st_crs()} object. If omitted,
+projected metre-based input uses its own CRS, while geographic input
+retains \code{3035} (ETRS89 / LAEA Europe). Non-metre input requires an
+explicit metre-based calculation CRS appropriate for the study area.}
+
+\item{crs}{Input CRS as an EPSG code, character CRS definition, or
+\code{sf::st_crs()} object. Default is \code{4326} for plain data frames.
+\code{sf} input uses its stored CRS automatically; an explicit conflicting
+CRS is an error. This is separate from \code{crs_metric}.}
 
 \item{x}{A prepared spatial-risk workflow object returned by
 `prepare_spatialrisk()` or `select_candidates()`.}
@@ -106,6 +120,17 @@ and `"Esri.WorldImagery"`. Passed to `mapview::mapview()`.}
 `prepare_spatialrisk()` and `select_candidates()` return an object of class
 `spatialrisk_hotspot_workflow`. `optimize_hotspot()` returns the same
 `hotspot` object structure as \code{\link{concentration_hotspot}}.
+Original record coordinates in \code{data} are retained in the input CRS;
+\code{metric} and geometric candidates use \code{crs_metric}. Projected input
+is processed directly without an intermediate EPSG:4326 conversion.
+Optimised centres are returned in the input CRS, and contributing-record
+coordinates are preserved exactly. \code{sf} input is retained in
+\code{spatial_input} and produces \code{sf} result tables in its original CRS.
+The input CRS is stored in \code{params$crs}; prepared objects created before
+this argument was introduced are interpreted as EPSG:4326.
+Radii and distances remain in meters; use a projection suitable for local
+distance calculations. The same reserved attribute names as
+\code{concentration_hotspot()} apply.
 }
 \description{
 `prepare_spatialrisk()`, `select_candidates()`, and `optimize_hotspot()`
@@ -140,9 +165,10 @@ scoring tolerance. It does not count the entire value of an extra raster
 cell. The five highest surviving point bounds also seed feasible trial
 centres; only their actual portfolio sums can raise the lower bound.
 Cells with a point bound strictly below that lower bound are removed.
-The focal window includes the requested radius plus a raster-cell
-diagonal. With non-negative values, its sum is therefore an upper bound for
-every exact centre located in that focal cell. Under the default automatic
+For automatic continuous search with non-negative values, the focal
+window uses the minimum distance between closed cell rectangles.
+It sums base cells within the radius of the centre cell, giving an
+upper bound for any centre in that cell. Under the default automatic
 threshold, observed and pair-intersection centres are mapped back to the
 raster and exact evaluation is restricted to centres that lie in a selected
 cell. For a point pair, its two possible circle centres are screened

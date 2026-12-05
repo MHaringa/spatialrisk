@@ -53,7 +53,8 @@ prepared portfolio is used in more than one hotspot search strategy.</p>
 <span>  cell_size <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>  lon <span class="op">=</span> <span class="st">"lon"</span>,</span>
 <span>  lat <span class="op">=</span> <span class="st">"lat"</span>,</span>
-<span>  crs_metric <span class="op">=</span> <span class="fl">3035</span></span>
+<span>  crs_metric <span class="op">=</span> <span class="fl">3035</span>,</span>
+<span>  crs <span class="op">=</span> <span class="fl">4326</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">select_candidates</span><span class="op">(</span></span>
@@ -88,8 +89,9 @@ prepared portfolio is used in more than one hotspot search strategy.</p>
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data.frame containing point-level exposures. Must include
-longitude and latitude in EPSG:4326 and the value of interest. Coordinates
-are projected internally to `crs_metric`.</p></dd>
+two coordinate columns in <code>crs</code> and the value of interest. Coordinates
+are projected internally to <code>crs_metric</code>.
+<code>sf</code> objects with non-empty XY POINT geometries are also accepted.</p></dd>
 
 
 <dt id="arg-value">value<a class="anchor" aria-label="anchor" href="#arg-value"></a></dt>
@@ -107,16 +109,30 @@ screening raster.</p></dd>
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>A string giving the longitude column in `data`.</p></dd>
+<dd><p>A string giving the first coordinate column in <code>data</code>
+(longitude or projected x), interpreted in <code>crs</code>.
+Ignored for <code>sf</code> input.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>A string giving the latitude column in `data`.</p></dd>
+<dd><p>A string giving the second coordinate column in <code>data</code>
+(latitude or projected y), interpreted in <code>crs</code>.
+Ignored for <code>sf</code> input.</p></dd>
 
 
 <dt id="arg-crs-metric">crs_metric<a class="anchor" aria-label="anchor" href="#arg-crs-metric"></a></dt>
-<dd><p>Numeric. EPSG code for a projected CRS with meter units.
-The default `3035` is ETRS89 / LAEA Europe.</p></dd>
+<dd><p>Projected calculation CRS with meter units, as an EPSG
+code, character definition, or <code><a href="https://r-spatial.github.io/sf/reference/st_crs.html" class="external-link">sf::st_crs()</a></code> object. If omitted,
+projected metre-based input uses its own CRS, while geographic input
+retains <code>3035</code> (ETRS89 / LAEA Europe). Non-metre input requires an
+explicit metre-based calculation CRS appropriate for the study area.</p></dd>
+
+
+<dt id="arg-crs">crs<a class="anchor" aria-label="anchor" href="#arg-crs"></a></dt>
+<dd><p>Input CRS as an EPSG code, character CRS definition, or
+<code><a href="https://r-spatial.github.io/sf/reference/st_crs.html" class="external-link">sf::st_crs()</a></code> object. Default is <code>4326</code> for plain data frames.
+<code>sf</code> input uses its stored CRS automatically; an explicit conflicting
+CRS is an error. This is separate from <code>crs_metric</code>.</p></dd>
 
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
@@ -188,7 +204,18 @@ and `"Esri.WorldImagery"`. Passed to `mapview::mapview()`.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>`prepare_spatialrisk()` and `select_candidates()` return an object of class
 `spatialrisk_hotspot_workflow`. `optimize_hotspot()` returns the same
-`hotspot` object structure as <code><a href="concentration_hotspot.html">concentration_hotspot</a></code>.</p>
+`hotspot` object structure as <code><a href="concentration_hotspot.html">concentration_hotspot</a></code>.
+Original record coordinates in <code>data</code> are retained in the input CRS;
+<code>metric</code> and geometric candidates use <code>crs_metric</code>. Projected input
+is processed directly without an intermediate EPSG:4326 conversion.
+Optimised centres are returned in the input CRS, and contributing-record
+coordinates are preserved exactly. <code>sf</code> input is retained in
+<code>spatial_input</code> and produces <code>sf</code> result tables in its original CRS.
+The input CRS is stored in <code>params$crs</code>; prepared objects created before
+this argument was introduced are interpreted as EPSG:4326.
+Radii and distances remain in meters; use a projection suitable for local
+distance calculations. The same reserved attribute names as
+<code><a href="concentration_hotspot.html">concentration_hotspot()</a></code> apply.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -216,9 +243,10 @@ scoring tolerance. It does not count the entire value of an extra raster
 cell. The five highest surviving point bounds also seed feasible trial
 centres; only their actual portfolio sums can raise the lower bound.
 Cells with a point bound strictly below that lower bound are removed.
-The focal window includes the requested radius plus a raster-cell
-diagonal. With non-negative values, its sum is therefore an upper bound for
-every exact centre located in that focal cell. Under the default automatic
+For automatic continuous search with non-negative values, the focal
+window uses the minimum distance between closed cell rectangles.
+It sums base cells within the radius of the centre cell, giving an
+upper bound for any centre in that cell. Under the default automatic
 threshold, observed and pair-intersection centres are mapped back to the
 raster and exact evaluation is restricted to centres that lie in a selected
 cell. For a point pair, its two possible circle centres are screened

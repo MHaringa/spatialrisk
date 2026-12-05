@@ -11,31 +11,88 @@ points_within_radius(
   lon = "lon",
   lat = "lat",
   radius = 200,
-  sort = TRUE
+  sort = TRUE,
+  crs = 4326
 )
 }
 \arguments{
-\item{data}{A data frame containing at least longitude and latitude columns.}
+\item{data}{A data.frame with two coordinate columns, or an \code{sf} object
+with non-empty, two-dimensional POINT geometries.}
 
-\item{lon_center}{Numeric scalar or vector, longitude(s) of the circle centre(s).}
+\item{lon_center}{Numeric scalar or vector, first coordinate(s) of the circle
+centre(s) (longitude or projected x), in the same \code{crs} as \code{data}.}
 
-\item{lat_center}{Numeric scalar or vector, latitude(s) of the circle centre(s).}
+\item{lat_center}{Numeric scalar or vector, second coordinate(s) of the circle
+centre(s) (latitude or projected y), in the same \code{crs} as \code{data}.}
 
-\item{lon}{A string with the name of the longitude column in `data`.}
+\item{lon}{A string with the name of the first coordinate column in
+\code{data} (longitude or projected x), interpreted in \code{crs}.
+Ignored for \code{sf} input, which uses its geometry.}
 
-\item{lat}{A string with the name of the latitude column in `data`.}
+\item{lat}{A string with the name of the second coordinate column in
+\code{data} (latitude or projected y), interpreted in \code{crs}.
+Ignored for \code{sf} input.}
 
 \item{radius}{Numeric, circle radius in meters. Default is 200.}
 
 \item{sort}{Logical, if `TRUE` results are sorted by distance within each centre.}
+
+\item{crs}{Input CRS shared by the records and centre coordinates, as an EPSG
+code, character CRS definition, or \code{sf::st_crs()} object. Default is
+\code{4326} for plain data frames. For \code{sf} input the stored geometry
+CRS is used automatically; an explicitly supplied conflicting CRS is an
+error. Centre coordinates must use that same input CRS.}
 }
 \value{
 A data frame subset of `data` with an extra column `distance_m` and
   if multiple centres are provided, also a column `center_index`.
+  Original record coordinates and column names are preserved in the input CRS.
+  \code{sf} input returns an \code{sf} subset with its geometry and CRS intact.
 }
 \description{
 This function selects rows from a data frame whose
-longitude/latitude coordinates fall within a given radius (in meters)
+coordinates fall within a given radius (in meters)
 from one or more specified centre points. It also calculates the distance
 of each point to the centre.
+}
+\details{
+Geographic coordinates use the existing Haversine calculation.
+  Projected coordinates use Euclidean distances directly, with known linear
+  units converted to meters. Choose a projected CRS appropriate for local
+  distance calculations; projection distortion is not corrected. Points
+  exactly on the radius are excluded, as in the original geographic API.
+  Output names \code{distance_m} and, for multiple centres,
+  \code{center_index} must not already be attributes of \code{sf} input.
+}
+\examples{
+nearby <- points_within_radius(
+  Groningen,
+  lon_center = 6.52,
+  lat_center = 53.24,
+  radius = 200
+)
+head(nearby)
+sum(nearby$amount)
+
+# Query two centres; center_index identifies the corresponding centre.
+nearby_centres <- points_within_radius(
+  Groningen,
+  lon_center = c(6.52, 6.55),
+  lat_center = c(53.24, 53.23),
+  radius = 200
+)
+head(nearby_centres[, c("center_index", "amount", "distance_m")])
+
+# Supply projected coordinates directly; the output keeps x and y unchanged.
+projected <- convert_crs_df(Groningen, 4326, 28992,
+  x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
+points_within_radius(projected, projected$x[1], projected$y[1],
+  lon = "x", lat = "y", crs = 28992)
+
+points_sf <- sf::st_as_sf(projected, coords = c("x", "y"), crs = 28992)
+points_within_radius(points_sf, projected$x[1], projected$y[1])
+
+}
+\author{
+Martin Haringa
 }

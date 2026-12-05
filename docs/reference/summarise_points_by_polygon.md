@@ -29,7 +29,8 @@ summarise_points_by_polygon(
 
 - points:
 
-  A data.frame containing point coordinates and the value to summarise.
+  A data.frame containing point coordinates and the value to summarise,
+  or an `sf` object with non-empty XY POINT geometries.
 
 - value:
 
@@ -43,18 +44,22 @@ summarise_points_by_polygon(
 
 - lon:
 
-  A string with the name of the longitude column in `points`. Default is
-  `"lon"`.
+  A string with the name of the first coordinate column in `points`
+  (longitude or projected x). Default is `"lon"`. Coordinates are
+  interpreted in `crs`. Ignored for `sf` input.
 
 - lat:
 
-  A string with the name of the latitude column in `points`. Default is
-  `"lat"`.
+  A string with the name of the second coordinate column in `points`
+  (latitude or projected y). Default is `"lat"`. Coordinates must use
+  the same input `crs` as `lon`. Ignored for `sf` input.
 
 - crs:
 
-  Coordinate reference system of the point coordinates. Default is
-  `4326`.
+  Input point CRS as an EPSG code, character definition, or
+  [`sf::st_crs()`](https://r-spatial.github.io/sf/reference/st_crs.html)
+  object. Defaults to `4326` for plain data frames. `sf` points use
+  their geometry CRS; explicit conflicting CRS arguments are rejected.
 
 - output_col:
 
@@ -80,6 +85,9 @@ summarise_points_by_polygon(
 ## Value
 
 An `sf` object equal to `polygons` with an additional summary column.
+For `sf` points, the original polygon CRS is preserved. For plain
+data-frame points, the legacy behaviour is retained: polygons are
+returned in the point input CRS.
 
 ## Examples
 

@@ -23,13 +23,19 @@ smoothed values for.}
 
 \item{value}{Column with values in \code{observations}.}
 
-\item{lon_obs}{Column in \code{observations} with longitude.}
+\item{lon_obs}{Column in \code{observations} with longitude in decimal degrees
+(EPSG:4326). For another CRS, first use \code{\link{convert_crs_df}} with the source
+CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat_obs}{Column in \code{observations} with latitude.}
+\item{lat_obs}{Column in \code{observations} with latitude in decimal degrees
+(EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.}
 
-\item{lon_targets}{Column in \code{targets} with longitude.}
+\item{lon_targets}{Column in \code{targets} with longitude in decimal degrees
+(EPSG:4326). For another CRS, first use \code{\link{convert_crs_df}} with the source
+CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat_targets}{Column in \code{targets} with latitude.}
+\item{lat_targets}{Column in \code{targets} with latitude in decimal degrees
+(EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.}
 
 \item{k}{Basis dimension. For small data sets reduce \code{k} manually.}
 }

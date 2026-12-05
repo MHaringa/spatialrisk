@@ -22,7 +22,7 @@ summarise_points_by_polygon(
 \item{polygons}{An object of class \code{sf} containing polygon geometries.}
 
 \item{points}{A data.frame containing point coordinates and the value to
-summarise.}
+summarise, or an \code{sf} object with non-empty XY POINT geometries.}
 
 \item{value}{A string giving the name of the numeric column in \code{points}
 to summarise.}
@@ -30,14 +30,19 @@ to summarise.}
 \item{fun}{A summary function, such as \code{sum}, \code{mean}, or
 \code{length}. Default is \code{sum}.}
 
-\item{lon}{A string with the name of the longitude column in \code{points}.
-Default is \code{"lon"}.}
+\item{lon}{A string with the name of the first coordinate column in
+\code{points} (longitude or projected x). Default is \code{"lon"}.
+Coordinates are interpreted in \code{crs}. Ignored for \code{sf} input.}
 
-\item{lat}{A string with the name of the latitude column in \code{points}.
-Default is \code{"lat"}.}
+\item{lat}{A string with the name of the second coordinate column in
+\code{points} (latitude or projected y). Default is \code{"lat"}.
+Coordinates must use the same input \code{crs} as \code{lon}. Ignored for
+\code{sf} input.}
 
-\item{crs}{Coordinate reference system of the point coordinates. Default is
-\code{4326}.}
+\item{crs}{Input point CRS as an EPSG code, character definition, or
+\code{sf::st_crs()} object. Defaults to \code{4326} for plain data frames.
+\code{sf} points use their geometry CRS; explicit conflicting CRS arguments
+are rejected.}
 
 \item{output_col}{Optional string giving the name of the output column. If
 \code{NULL}, the name is created from \code{value} and \code{fun}, for
@@ -55,6 +60,9 @@ if transforming polygon geometries fails. Default is \code{TRUE}.}
 \value{
 An \code{sf} object equal to \code{polygons} with an additional
   summary column.
+  For \code{sf} points, the original polygon CRS is preserved. For plain
+  data-frame points, the legacy behaviour is retained: polygons are returned
+  in the point input CRS.
 }
 \description{
 Spatially joins point data to polygon geometries and summarises

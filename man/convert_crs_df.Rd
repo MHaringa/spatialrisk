@@ -2,41 +2,93 @@
 % Please edit documentation in R/utils.R
 \name{convert_crs_df}
 \alias{convert_crs_df}
-\title{Convert Coordinate Reference System (CRS)}
+\title{Transform Coordinates Between Coordinate Reference Systems (CRS)}
 \usage{
 convert_crs_df(
   df,
   crs_from = 3035,
   crs_to = 4326,
-  lon_from = "x",
-  lat_from = "y",
-  lon_to = "lon",
-  lat_to = "lat"
+  x_from = "x",
+  y_from = "y",
+  x_to = "lon",
+  y_to = "lat",
+  lon_from = lifecycle::deprecated(),
+  lat_from = lifecycle::deprecated(),
+  lon_to = lifecycle::deprecated(),
+  lat_to = lifecycle::deprecated()
 )
 }
 \arguments{
-\item{df}{data.frame to be converted.}
+\item{df}{A data.frame with two finite numeric coordinate columns and unique,
+non-empty column names. \code{NULL} is returned unchanged. Objects of class
+\code{sf} are not accepted; use \code{sf::st_transform()} for those objects.}
 
-\item{crs_from}{CRS code of the original coordinate system (default: 3035).}
+\item{crs_from}{Source CRS as an EPSG code, a character CRS definition, or an
+\code{sf::st_crs()} object. Default is \code{3035}.}
 
-\item{crs_to}{CRS code of the target coordinate system (default: 4326).}
+\item{crs_to}{Target CRS in the same formats as \code{crs_from}.
+Default is \code{4326}.}
 
-\item{lon_from}{column name of longitude values in \code{df} (default: "x").}
+\item{x_from}{Name of the input column containing the x coordinate
+(or longitude for a geographic CRS).
+Default is \code{"x"}.}
 
-\item{lat_from}{column name of latitude values in \code{df} (default: "y").}
+\item{y_from}{Name of the input column containing the y coordinate
+(or latitude for a geographic CRS).
+Default is \code{"y"}.}
 
-\item{lon_to}{column name for longitude values in the converted data frame
-(default: "lon").}
+\item{x_to}{Name of the output x-coordinate column.
+Default is \code{"lon"}.}
 
-\item{lat_to}{column name for latitude values in the converted data frame
-(default: "lat").}
+\item{y_to}{Name of the output y-coordinate column.
+Default is \code{"lat"}.}
+
+\item{lon_from, lat_from, lon_to, lat_to}{Deprecated aliases for
+\code{x_from}, \code{y_from}, \code{x_to} and \code{y_to}, respectively.
+Explicit use is softly deprecated. If an alias and its preferred argument
+are both supplied, their values must agree; conflicting values cause an
+error. Previous positional calls retain their meaning.}
 }
 \value{
-data.frame with converted coordinates
+A data.frame preserving the row order, row names and non-coordinate
+columns, with transformed coordinates in \code{x_to} and \code{y_to}.
+An empty data.frame returns an empty data.frame with the output columns.
+\code{NULL} input returns \code{NULL} for backwards compatibility.
 }
 \description{
-Convert Coordinate Reference System (CRS) of a data.frame
-from one CRS to another.
+Transform coordinate columns in a data.frame from one
+Coordinate Reference System (CRS) to another using \code{sf}.
+}
+\details{
+The two input coordinate columns are replaced by the output
+coordinate columns, which are appended after the other columns. Output names
+must be distinct and must not conflict with columns other than the two input
+coordinate columns. This allows in-place transformation using the same input
+and output names without silently overwriting other data. Coordinates must
+be finite before and after transformation.
+}
+\examples{
+locations <- data.frame(
+  lon = c(6.55, 6.57),
+  lat = c(53.23, 53.24),
+  amount = c(100, 200)
+)
+projected <- convert_crs_df(
+  locations,
+  crs_from = 4326,
+  crs_to = 3035,
+  x_from = "lon",
+  y_from = "lat",
+  x_to = "x",
+  y_to = "y"
+)
+projected
+# Generic x/y arguments can name longitude/latitude output columns.
+convert_crs_df(
+  projected, crs_from = 3035, crs_to = 4326,
+  x_from = "x", y_from = "y", x_to = "lon", y_to = "lat"
+)
+
 }
 \author{
 Martin Haringa

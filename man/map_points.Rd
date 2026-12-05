@@ -13,34 +13,62 @@ map_points(
   at = NULL,
   layer_name = NULL,
   ...,
-  basemaps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "Esri.WorldImagery")
+  basemaps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "Esri.WorldImagery"),
+  point_size = 3.5,
+  point_alpha = 0.65,
+  palette = "viridis"
 )
 }
 \arguments{
-\item{data}{A data.frame containing columns for longitude and latitude.}
+\item{data}{A data.frame containing coordinate columns, or an \code{sf}
+object with non-empty XY POINT geometries.}
 
 \item{value}{A string giving the name of the column in \code{data} to be
 visualized. If \code{NULL}, points are mapped without a color variable.}
 
-\item{lon}{A string with the name of the column containing longitude
-values. Default is \code{"lon"}.}
+\item{lon}{A string with the name of the first coordinate column (longitude
+or projected x). Default is \code{"lon"}. Coordinates are interpreted in
+\code{crs} (EPSG:4326 by default). Ignored for \code{sf} input.}
 
-\item{lat}{A string with the name of the column containing latitude
-values. Default is \code{"lat"}.}
+\item{lat}{A string with the name of the second coordinate column (latitude
+or projected y). Default is \code{"lat"}. Coordinates must use the same
+input \code{crs} as \code{lon}. Ignored for \code{sf} input.}
 
-\item{crs}{Integer; EPSG code for the coordinate reference system.
-Default is \code{4326}.}
+\item{crs}{Input CRS as an EPSG code, character definition, or
+\code{sf::st_crs()} object. Defaults to \code{4326} for plain data frames.
+\code{sf} inputs use their geometry CRS automatically; explicit conflicting
+CRS arguments are rejected.}
 
 \item{at}{Optional numeric vector; breakpoints used for visualization.}
 
 \item{layer_name}{Optional layer name passed to \code{mapview}.}
 
-\item{...}{Additional arguments passed to \code{mapview::mapview()}.}
+\item{...}{Additional arguments passed to \code{mapview::mapview()}.
+The mapview arguments \code{cex}, \code{alpha.regions}, and
+\code{col.regions} override \code{point_size}, \code{point_alpha}, and
+\code{palette}, respectively. Points have no outline by default;
+supply \code{lwd} to change the outline width. Markers gain a thin white
+outline on \code{"OpenStreetMap"} and \code{"Esri.WorldImagery"}; switching to
+other basemaps restores the original style. Maps use Leaflet canvas
+rendering by default so this also works when mapview is configured to use
+FlatGeobuf or WebGL. Global mapview settings are restored after rendering.
+Supply \code{canvas = FALSE} for SVG rendering. An explicit \code{gl = TRUE}
+uses WebGL instead and bypasses the automatic basemap outlines.}
 
 \item{basemaps}{Character vector of basemap providers. The first provider
 is shown initially; the others are available in the layer control.
 Defaults to \code{"Esri.WorldGrayCanvas"}, \code{"OpenStreetMap"}, and
 \code{"Esri.WorldImagery"}. Passed to \code{mapview::mapview()}.}
+
+\item{point_size}{A positive number giving the point radius in screen
+pixels. Default is \code{3.5}; the size is constant across records.}
+
+\item{point_alpha}{Point fill opacity between \code{0} (transparent) and
+\code{1} (opaque). Default is \code{0.65}.}
+
+\item{palette}{A palette name from \code{grDevices::hcl.pals()}, a vector
+of colors, or a function returning \code{n} colors. Default is
+\code{"viridis"}.}
 }
 \value{
 An interactive \code{mapview} object.
@@ -53,6 +81,8 @@ point coordinates, optionally colored by a selected variable.
 \dontrun{
 map_points(Groningen, value = "amount")
 map_points(Groningen, value = "amount", basemaps = "OpenStreetMap")
+map_points(Groningen, value = "amount", point_size = 4,
+           point_alpha = 0.8, palette = "cividis")
 }
 
 }

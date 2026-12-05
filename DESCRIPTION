@@ -9,7 +9,10 @@ Maintainer: Martin Haringa <mtharinga@gmail.com>
 BugReports: https://github.com/mharinga/spatialrisk/issues
 Description: Provides computational building blocks for fixed-radius spatial 
     aggregation, weighted circle-placement problems, hotspot detection, and 
-    polygon-based spatial summaries. The package focuses on efficient 
+    polygon-based spatial summaries. It also provides point exposure
+    preparation, data quality reports, risk zone assignment, and raster
+    hazard intensity extraction, vulnerability curves and conditional expected
+    damage modelling. The package focuses on efficient
     determination of the sum of observations within a given radius, identifying 
     areas of high local concentration, and aggregating point data to polygon 
     geometries. These methods are useful for applications such as insurance, 
@@ -41,6 +44,8 @@ Suggests:
     GenSA,
     geohashTools,
     ggplot2,
+    htmltools,
+    htmlwidgets,
     knitr,
     leafem,
     leafgl,

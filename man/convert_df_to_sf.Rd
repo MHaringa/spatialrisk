@@ -7,11 +7,15 @@
 convert_df_to_sf(df, lon = "lon", lat = "lat", crs_from = 4326, crs_to = 3035)
 }
 \arguments{
-\item{df}{data.frame containing longitude and latitude columns}
+\item{df}{data.frame containing coordinate columns in \code{crs_from}.}
 
-\item{lon}{column name for longitude values (default: "lon").}
+\item{lon}{First coordinate column (longitude or projected x; default: "lon"),
+interpreted in \code{crs_from} (EPSG:4326 by default). Set \code{crs_from} to the
+actual source CRS; this function transforms the coordinates internally.
+See \code{\link{convert_crs_df}} to transform coordinates in a data frame instead.}
 
-\item{lat}{column name for latitude values (default: "lat").}
+\item{lat}{Second coordinate column (latitude or projected y; default:
+"lat"), interpreted in the same \code{crs_from} as \code{lon}.}
 
 \item{crs_from}{crs of the original coordinate system (default: 4326).}
 

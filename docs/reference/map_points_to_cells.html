@@ -45,7 +45,7 @@
 
 
 <dl><dt id="arg-pts">pts<a class="anchor" aria-label="anchor" href="#arg-pts"></a></dt>
-<dd><p>data.frame with <code>lon</code> and <code>lat</code> columns in CRS 4326.</p></dd>
+<dd><p>data.frame with coordinate columns in <code>crs_from</code>.</p></dd>
 
 
 <dt id="arg-focal">focal<a class="anchor" aria-label="anchor" href="#arg-focal"></a></dt>
@@ -53,11 +53,14 @@
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>character.</p></dd>
+<dd><p>Name of the first coordinate column (longitude or projected x),
+interpreted in <code>crs_from</code>. Coordinates are transformed internally to
+<code>crs_to</code>; see <code><a href="convert_crs_df.html">convert_crs_df</a></code> for data-frame CRS conversion.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>character.</p></dd>
+<dd><p>Name of the second coordinate column (latitude or projected y),
+interpreted in the same <code>crs_from</code> as <code>lon</code>.</p></dd>
 
 
 <dt id="arg-crs-from">crs_from<a class="anchor" aria-label="anchor" href="#arg-crs-from"></a></dt>

@@ -57,19 +57,26 @@
 
 
 <dt id="arg-lon-center">lon_center<a class="anchor" aria-label="anchor" href="#arg-lon-center"></a></dt>
-<dd><p>Longitude of the circle centre.</p></dd>
+<dd><p>Longitude of the circle centre in decimal degrees
+(EPSG:4326). For a centre in another CRS, first transform its coordinate
+data frame with <code><a href="convert_crs_df.html">convert_crs_df</a></code> using the source CRS as <code>crs_from</code> and
+<code>crs_to = 4326</code>, then extract the centre coordinates.</p></dd>
 
 
 <dt id="arg-lat-center">lat_center<a class="anchor" aria-label="anchor" href="#arg-lat-center"></a></dt>
-<dd><p>Latitude of the circle centre.</p></dd>
+<dd><p>Latitude of the circle centre in decimal degrees
+(EPSG:4326). See <code><a href="convert_crs_df.html">convert_crs_df</a></code> for CRS conversion.</p></dd>
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>Column name with longitude.</p></dd>
+<dd><p>Column name with longitude in decimal degrees (EPSG:4326).
+For data in another CRS, first use <code><a href="convert_crs_df.html">convert_crs_df</a></code> with the source
+CRS as <code>crs_from</code> and <code>crs_to = 4326</code>.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>Column name with latitude.</p></dd>
+<dd><p>Column name with latitude in decimal degrees (EPSG:4326).
+See <code><a href="convert_crs_df.html">convert_crs_df</a></code> for CRS conversion.</p></dd>
 
 
 <dt id="arg-radius">radius<a class="anchor" aria-label="anchor" href="#arg-radius"></a></dt>

@@ -18,8 +18,8 @@ continuous_metric_toy_data <- function() {
     amount = c(10, 20, 30, 40, 1, 1)
   )
   convert_crs_df(metric, crs_from = 3035, crs_to = 4326,
-                 lon_from = "x", lat_from = "y",
-                 lon_to = "lon", lat_to = "lat")
+                 x_from = "x", y_from = "y",
+                 x_to = "lon", y_to = "lat")
 }
 
 test_that("default concentration_hotspot uses pair refinement", {

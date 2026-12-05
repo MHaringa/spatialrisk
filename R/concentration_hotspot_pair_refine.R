@@ -13,7 +13,9 @@ concentration_hotspot_pair_refine <- function(
     crs_metric = 3035,
     progress = TRUE,
     initial_candidate_cells = NULL,
-    initial_state = NULL
+    initial_state = NULL,
+    crs = 4326,
+    initial_incumbent = NULL
 ) {
   value <- validate_hotspot_value(value)
   validate_pair_refine_input(data, value, top_n, radius, cell_size,
@@ -25,11 +27,13 @@ concentration_hotspot_pair_refine <- function(
   original <- data
   state <- if (is.null(initial_state)) {
     initialise_terra_hotspot_state(data, value, radius, cell_size,
-                                   lon, lat, crs_metric)
+                                   lon, lat, crs_metric, crs,
+                                   rectangle = is.null(threshold) &&
+                                     hotspot_use_rectangle(data[[value]]))
   } else {
     initial_state
   }
-  metric <- convert_crs_df(data, 4326, crs_metric, lon, lat, "x", "y")
+  metric <- hotspot_metric_coordinates(data, crs, crs_metric, lon, lat)
 
   pts_lst <- vector("list", top_n)
   conc_lst <- vector("list", top_n)
@@ -40,8 +44,8 @@ concentration_hotspot_pair_refine <- function(
   profile_results <- vector("list", top_n)
   pair_cache <- list()
   previous_candidate_cells <- integer()
-  # With non-negative values and the automatic lower bound, the expanded focal
-  # window is an upper bound for every exact centre in a raster cell. Therefore
+  # With non-negative values and the automatic lower bound, the focal
+  # sum is an upper bound for every exact centre in a raster cell. Therefore
   # only centres whose own cell survived screening need exact evaluation.
   filter_centres <- is.null(input_threshold) &&
     all(metric[[value]] >= 0) &&
@@ -52,15 +56,18 @@ concentration_hotspot_pair_refine <- function(
   for (i in seq_len(top_n)) {
     hotspot_progress(progress, "Hotspot ", i, " of ", top_n,
                      ": terra focal screening.")
+    incumbent <- NULL
     threshold_i <- if (i == 1L && !is.null(initial_candidate_cells)) {
+      incumbent <- initial_incumbent
       if (is.null(input_threshold)) NA_real_ else input_threshold
     } else if (is.null(input_threshold)) {
-      estimate_hotspot_candidate_threshold(
+      incumbent <- initial_hotspot_incumbent(
         state$focal,
         data,
         list(value = value, cell_size = cell_size, radius = radius,
-             crs_metric = crs_metric, lon = lon, lat = lat)
+             crs_metric = crs_metric, lon = lon, lat = lat, crs = crs)
       )
+      incumbent$concentration[1]
     } else {
       input_threshold
     }
@@ -68,7 +75,7 @@ concentration_hotspot_pair_refine <- function(
     candidate_cells <- if (i == 1L && !is.null(initial_candidate_cells)) {
       initial_candidate_cells
     } else {
-      cells_above_threshold_with_values(state$focal, threshold_i)
+      hotspot_focal_candidates(state, threshold_i)
     }
     if (filter_centres && !(i == 1L && !is.null(initial_candidate_cells))) {
       screened <- tighten_hotspot_candidate_cells(
@@ -77,6 +84,7 @@ concentration_hotspot_pair_refine <- function(
       candidate_cells <- screened$cells
       threshold_i <- screened$threshold
       threshold_out <- threshold_i
+      if (!is.null(screened$improvement)) incumbent <- screened$improvement
     }
     if (nrow(candidate_cells) == 0L) {
       rlang::abort("No candidate cells found above the hotspot threshold.",
@@ -132,9 +140,9 @@ concentration_hotspot_pair_refine <- function(
       selected <- pair_candidate$selected
       center_ll <- convert_crs_df(data.frame(x = pair_candidate$x,
                                              y = pair_candidate$y),
-                                  crs_from = crs_metric, crs_to = 4326,
-                                  lon_from = "x", lat_from = "y",
-                                  lon_to = lon, lat_to = lat)
+                                  crs_from = crs_metric, crs_to = crs,
+                                  x_from = "x", y_from = "y",
+                                  x_to = lon, y_to = lat)
       refinement_methods[[i]] <- "pair_intersections"
     } else {
       hotspot_progress(progress, "Hotspot ", i, " of ", top_n,
@@ -154,7 +162,9 @@ concentration_hotspot_pair_refine <- function(
         crs_metric = crs_metric,
         lon = lon,
         lat = lat,
-        metric = metric
+        metric = metric,
+        crs = crs,
+        incumbent = if (filter_centres) incumbent else NULL
       )
       center_ll <- candidate$hotspot
       selected <- candidate$selected
@@ -198,10 +208,10 @@ concentration_hotspot_pair_refine <- function(
         rlang::abort("Need more rows", call = NULL)
       }
 
-      cells <- map_points_to_cells(selected_rows, state$focal, lon, lat, 4326,
+      cells <- map_points_to_cells(selected_rows, state$focal, lon, lat, crs,
                                    crs_metric)
       affected_cells <- map_points_to_cells(selected_rows, state$focal, lon,
-                                            lat, 4326, crs_metric,
+                                            lat, crs, crs_metric,
                                             r = radius)
       pair_cache <- invalidate_pair_refine_cache(
         pair_cache,
@@ -516,7 +526,8 @@ concentration_hotspot_pair_intersections <- function(
     lon = "lon",
     lat = "lat",
     crs_metric = 3035,
-    progress = TRUE
+    progress = TRUE,
+    crs = 4326
 ) {
   value <- validate_hotspot_value(value)
   validate_indexed_hotspot_input(data, value, top_n, radius, lon, lat,
@@ -524,7 +535,7 @@ concentration_hotspot_pair_intersections <- function(
 
   original <- data
   original$ix <- seq_len(nrow(original))
-  metric <- convert_crs_df(original, 4326, crs_metric, lon, lat, "x", "y")
+  metric <- hotspot_metric_coordinates(original, crs, crs_metric, lon, lat)
 
   pts_lst <- vector("list", top_n)
   conc_lst <- vector("list", top_n)
@@ -549,9 +560,9 @@ concentration_hotspot_pair_intersections <- function(
     selected_rows[[output_col]] <- sum(selected_rows[[value]])
 
     center_ll <- convert_crs_df(data.frame(x = best$x[1], y = best$y[1]),
-                                crs_from = crs_metric, crs_to = 4326,
-                                lon_from = "x", lat_from = "y",
-                                lon_to = lon, lat_to = lat)
+                                crs_from = crs_metric, crs_to = crs,
+                                x_from = "x", y_from = "y",
+                                x_to = lon, y_to = lat)
     hotspot <- data.frame(
       lon = center_ll[[lon]][1],
       lat = center_ll[[lat]][1],

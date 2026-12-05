@@ -12,7 +12,7 @@ map_points_to_cells(pts, focal, lon, lat, crs_from, crs_to, r = NULL)
 
 - pts:
 
-  data.frame with `lon` and `lat` columns in CRS 4326.
+  data.frame with coordinate columns in `crs_from`.
 
 - focal:
 
@@ -20,11 +20,16 @@ map_points_to_cells(pts, focal, lon, lat, crs_from, crs_to, r = NULL)
 
 - lon:
 
-  character.
+  Name of the first coordinate column (longitude or projected x),
+  interpreted in `crs_from`. Coordinates are transformed internally to
+  `crs_to`; see
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for data-frame CRS conversion.
 
 - lat:
 
-  character.
+  Name of the second coordinate column (latitude or projected y),
+  interpreted in the same `crs_from` as `lon`.
 
 - crs_from:
 

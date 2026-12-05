@@ -3,7 +3,8 @@
 ## Reference
 
 `spatialrisk` is organised around fixed-radius aggregation, hotspot
-detection, polygon-based spatial reporting, and supporting spatial data.
+detection, exposure preparation, hazard extraction, vulnerability
+modelling, polygon-based spatial reporting, and supporting spatial data.
 Most users can start with the core functions below, while lower-level
 workflow functions are available for more advanced use.
 
@@ -21,14 +22,63 @@ workflows.
 - [`summarise_points_by_polygon()`](https://mharinga.github.io/spatialrisk/reference/summarise_points_by_polygon.md)
   : Summarise point exposures by reporting polygon
 
+## Exposure
+
+Prepare and assess point exposures, and assign geographical risk zones.
+
+- [`prepare_exposure()`](https://mharinga.github.io/spatialrisk/reference/prepare_exposure.md)
+  : Prepare point exposure data
+- [`check_exposure()`](https://mharinga.github.io/spatialrisk/reference/check_exposure.md)
+  : Assess exposure data quality
+- [`add_risk_zone()`](https://mharinga.github.io/spatialrisk/reference/add_risk_zone.md)
+  : Assign exposure locations to risk zones
+
+## Hazard
+
+Describe raster hazards and extract intensity at exposure locations.
+
+- [`hazard_layer()`](https://mharinga.github.io/spatialrisk/reference/hazard_layer.md)
+  [`print(`*`<spatialrisk_hazard>`*`)`](https://mharinga.github.io/spatialrisk/reference/hazard_layer.md)
+  : Construct a hazard layer with metadata
+- [`read_hazard()`](https://mharinga.github.io/spatialrisk/reference/read_hazard.md)
+  : Read a raster hazard layer
+- [`add_hazard_intensity()`](https://mharinga.github.io/spatialrisk/reference/add_hazard_intensity.md)
+  : Add hazard intensity at exposure locations
+
+## Vulnerability and damage modelling
+
+Define damage curves, adjust vulnerability assumptions and calculate
+conditional scenario losses.
+
+- [`damage_curve()`](https://mharinga.github.io/spatialrisk/reference/damage_curve.md)
+  [`as.data.frame(`*`<damage_curve>`*`)`](https://mharinga.github.io/spatialrisk/reference/damage_curve.md)
+  [`summary(`*`<damage_curve>`*`)`](https://mharinga.github.io/spatialrisk/reference/damage_curve.md)
+  [`print(`*`<damage_curve>`*`)`](https://mharinga.github.io/spatialrisk/reference/damage_curve.md)
+  [`plot(`*`<damage_curve>`*`)`](https://mharinga.github.io/spatialrisk/reference/damage_curve.md)
+  [`lines(`*`<damage_curve>`*`)`](https://mharinga.github.io/spatialrisk/reference/damage_curve.md)
+  : Construct a piecewise-linear damage curve
+- [`predict_damage_ratio()`](https://mharinga.github.io/spatialrisk/reference/predict_damage_ratio.md)
+  : Predict expected damage ratios
+- [`shift_damage_curve()`](https://mharinga.github.io/spatialrisk/reference/shift_damage_curve.md)
+  [`scale_damage_curve()`](https://mharinga.github.io/spatialrisk/reference/shift_damage_curve.md)
+  [`restrict_damage_curve()`](https://mharinga.github.io/spatialrisk/reference/shift_damage_curve.md)
+  : Shift, scale or restrict a damage curve
+- [`add_damage_ratio()`](https://mharinga.github.io/spatialrisk/reference/add_damage_ratio.md)
+  : Add expected damage ratios to exposure records
+- [`add_scenario_loss()`](https://mharinga.github.io/spatialrisk/reference/add_scenario_loss.md)
+  : Add conditional expected scenario loss
+
 ## Fixed-radius aggregation
 
-Evaluate point-level values and observations within a fixed radius.
+Evaluate point, disk and polygon objects within a fixed radius and
+construct enclosing disks for polygonal objects.
 
 - [`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md)
   : Find points within radius around one or more centre coordinates
 - [`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md)
   : Sum values within a radius around target coordinates
+- [`polygon_to_disk()`](https://mharinga.github.io/spatialrisk/reference/polygon_to_disk.md)
+  : Convert polygons and multipolygons to minimum enclosing disks
 
 ## Concentration and hotspot detection
 
@@ -102,13 +152,13 @@ package examples and workflows.
 
 ## Spatial utilities
 
-General coordinate conversion, distance, and simple spatial display
+General coordinate transformation, distance, and simple spatial display
 helpers.
 
 - [`haversine()`](https://mharinga.github.io/spatialrisk/reference/haversine.md)
   : Haversine great-circle distance
 - [`convert_crs_df()`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
-  : Convert Coordinate Reference System (CRS)
+  : Transform Coordinates Between Coordinate Reference Systems (CRS)
 
 ## Deprecated
 

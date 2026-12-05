@@ -7,8 +7,11 @@
 #'
 #' @param df Deprecated. Data frame of point locations.
 #' @param value Deprecated. Column with values to aggregate.
-#' @param lon Deprecated. Longitude column.
-#' @param lat Deprecated. Latitude column.
+#' @param lon Deprecated. Longitude column in decimal degrees (EPSG:4326).
+#'   For data in another CRS, first use \code{\link{convert_crs_df}} with the source
+#'   CRS as \code{crs_from} and \code{crs_to = 4326}.
+#' @param lat Deprecated. Latitude column in decimal degrees (EPSG:4326).
+#'   See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param radius Deprecated. Radius in meters.
 #' @param grid_distance Deprecated. Grid distance in meters.
 #' @param display_progress Deprecated. Whether to show a progress bar.

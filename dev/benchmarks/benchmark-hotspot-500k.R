@@ -20,15 +20,15 @@ base <- base[complete.cases(base), ]
 sampled <- base[sample.int(nrow(base), n, replace = TRUE), ]
 
 metric <- convert_crs_df(sampled, crs_from = 4326, crs_to = 3035,
-                         lon_from = "lon", lat_from = "lat",
-                         lon_to = "x", lat_to = "y")
+                         x_from = "lon", y_from = "lat",
+                         x_to = "x", y_to = "y")
 metric$x <- metric$x + stats::rnorm(n, mean = 0, sd = 35)
 metric$y <- metric$y + stats::rnorm(n, mean = 0, sd = 35)
 
 portfolio <- convert_crs_df(metric[, c("x", "y")],
                             crs_from = 3035, crs_to = 4326,
-                            lon_from = "x", lat_from = "y",
-                            lon_to = "lon", lat_to = "lat")
+                            x_from = "x", y_from = "y",
+                            x_to = "lon", y_to = "lat")
 portfolio$amount <- round(stats::rlnorm(n, meanlog = 5, sdlog = 1))
 
 run_benchmark <- function(label, expr) {

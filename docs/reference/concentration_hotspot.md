@@ -29,7 +29,11 @@ concentration_hotspot(
   progress = TRUE,
   method = c("continuous", "observed", "grid"),
   top_n = lifecycle::deprecated(),
-  grid_precision = lifecycle::deprecated()
+  grid_precision = lifecycle::deprecated(),
+  crs = 4326,
+  object_radius = NULL,
+  max_relative_gap = 0,
+  time_limit = Inf
 )
 ```
 
@@ -38,8 +42,10 @@ concentration_hotspot(
 - data:
 
   A data.frame containing point-level exposures. Must include columns
-  for longitude and latitude in EPSG:4326 and the value of interest. The
-  coordinates are projected internally to \`crs_metric\`.
+  for two coordinates in `crs` and the value of interest. The
+  coordinates are projected internally to `crs_metric`. Alternatively,
+  supply an `sf` object with non-empty XY POINT geometry; its
+  coordinates and CRS are read from the geometry.
 
 - value:
 
@@ -83,18 +89,23 @@ concentration_hotspot(
 
 - lon:
 
-  A string giving the longitude column in `data`. Default is `"lon"`.
+  A string giving the first coordinate column in `data` (longitude or
+  projected x), interpreted in `crs`. Default is `"lon"`. Ignored for
+  `sf` input.
 
 - lat:
 
-  A string giving the latitude column in `data`. Default is `"lat"`.
+  A string giving the second coordinate column in `data` (latitude or
+  projected y), interpreted in `crs`. Default is `"lat"`. Ignored for
+  `sf` input.
 
 - crs_metric:
 
-  Numeric. EPSG code for a projected CRS with meter units, used for
-  distances, buffers, raster cells, and pair-intersection calculations.
-  The default `3035` is ETRS89 / LAEA Europe and is a suitable default
-  for Europe-wide applications. For other regions, choose a metric CRS
+  Projected calculation CRS with meter units, used for distances,
+  buffers, raster cells, and pair-intersection calculations. If omitted,
+  projected meter-based input uses its own CRS; geographic input retains
+  `3035` (ETRS89 / LAEA Europe), which is a suitable default for
+  Europe-wide applications. For other regions, choose a metric CRS
   appropriate to the study area, for example a local UTM zone, `5070`
   for the conterminous United States, or `3577` for Australia. For Asian
   portfolios there is no single universal choice; use a national
@@ -121,17 +132,74 @@ concentration_hotspot(
 
   Deprecated. Use `grid_spacing` instead.
 
+- crs:
+
+  Input CRS as an EPSG code, character CRS definition, or
+  [`sf::st_crs()`](https://r-spatial.github.io/sf/reference/st_crs.html)
+  object. Default is `4326` (longitude/latitude in decimal degrees) for
+  plain data frames. `sf` input uses its stored CRS automatically; an
+  explicit conflicting CRS is an error. This describes the input, not
+  the metric calculation CRS.
+
+- object_radius:
+
+  Disk radii in metres: one non-negative number, a vector in input row
+  order, or the name of a numeric input column. `NULL` (default) or all
+  zero preserves the original point search.
+
+- max_relative_gap:
+
+  Optional maximum proportional underestimation of the continuous
+  optimum, from 0 to 1. For example, 0.01 allows stopping when the
+  verified gap is at most 1 percent. The default does not request early
+  stopping.
+
+- time_limit:
+
+  Optional best-effort wall-clock budget in seconds (default `Inf`). A
+  finite budget includes preparation. Even a zero budget completes a
+  first feasible evaluation. Projection and indivisible search steps can
+  overrun the budget.
+
 ## Value
 
 An object of class `hotspot`. The main components are `hotspots`,
 containing the selected centre coordinates and summed values, and
-`contributing_points`, containing the points inside the selected hotspot
-radii. The summed value column is named from `value`; for example,
-`value = "amount"` creates an `amount_sum` column. In
-`contributing_points`, `data_row` gives the row number of the
-contributing point in the original input data.
+`contributing_points`, containing the contributing records. The summed
+value column is named from `value`; for example, `value = "amount"`
+creates an `amount_sum` column. In `contributing_points`, `data_row`
+gives the row number of the contributing point in the original input
+data. Centre coordinates are returned in the input `crs`, using the
+input coordinate column names. Contributing-record coordinates are
+preserved exactly. For non-EPSG:4326 input, the CRS is stored in the
+`crs` attribute for plotting; its absence in existing objects means
+EPSG:4326. `sf` input returns `sf` centre and contributing-point tables
+in the original CRS, preserving contributing geometries and attributes.
 
 ## Details
+
+Projected input is processed directly in the calculation CRS, without an
+intermediate longitude/latitude conversion. All radii and distances
+remain in meters. Choose a projected CRS suitable for distance
+calculations in the study area. Non-metre input requires an explicit
+metre-based `crs_metric`. As before, geographic hotspot optimisation
+uses projected Euclidean geometry, not a geodesic circle optimiser.
+Reserved hotspot output names must not be input attributes; for `sf`
+input this also applies to `id`, `ix`, and `distance_m`.
+
+With positive object radii, a record contributes its full weight when
+its disk intersects the closed accumulation disk, so its centre need not
+lie inside the accumulation disk shown on the map. The search uses the
+sum of the two radii as the inclusion distance and keeps the physical
+accumulation radius unchanged. Geographic disk input requires an
+explicit projected `crs_metric`; projected disk input supports linear
+units convertible to metres. The `refinement_methods` attribute
+indicates whether pair-intersection or grid refinement was used. For
+polygon input, use
+[`polygon_to_disk`](https://mharinga.github.io/spatialrisk/reference/polygon_to_disk.md)
+as an explicit upper-bound representation, then
+[`radius_sum`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md)
+to evaluate actual footprints.
 
 The default `method = "continuous"` first uses terra rasterisation and
 focal sums to identify candidate areas above an automatically estimated
@@ -143,23 +211,25 @@ each candidate area, using a conservative margin based on `radius` and
 involved, it falls back to the grid refinement used by
 `method = "grid"`. In that fallback case, `grid_spacing` controls the
 local refinement grid; otherwise the pair-intersection step does not use
-`grid_spacing`. The focal window includes the radius plus a raster-cell
-diagonal. For non-negative values this makes the focal sum an upper
-bound for exact centres in that cell. A second screening bound sums only
-active points within the radius of the centre-cell rectangle, including
-numerical boundary tolerance. Feasible trial centres in the most
-promising surviving cells can improve the lower bound before further
-pruning. With the default automatic lower bound, exact evaluation is
-consequently restricted to observed or pair-intersection centres whose
-own raster cell passed screening; the two centres generated by a point
-pair are tested separately. For a single hotspot, Rcpp processes these
-centres as a streaming angular sweep, using conservative interval totals
-to select centres for point-level confirmation against the complete
-active portfolio. It therefore avoids materialising all centres or
-running a separate radius query for each one. A retained centre is never
-scored only against the points used to generate it. This centre-level
-pruning is disabled for a user-supplied threshold or negative values.
-Under non-negative weights, the default automatic threshold, complete
+`grid_spacing`. With non-negative values and automatic screening, the
+focal window includes base cells whose closed rectangles are within the
+radius of the centre cell, including numerical boundary tolerance. For
+disk objects the window uses each class's largest effective inclusion
+radius. A second screening bound sums only active points within the
+radius of the centre-cell rectangle, including numerical boundary
+tolerance. Feasible trial centres in the most promising surviving cells
+can improve the lower bound before further pruning. With the default
+automatic lower bound, exact evaluation is consequently restricted to
+observed or pair-intersection centres whose own raster cell passed
+screening; the two centres generated by a point pair are tested
+separately. For a single hotspot, Rcpp processes these centres as a
+streaming angular sweep, using conservative interval totals to select
+centres for point-level confirmation against the complete active
+portfolio. It therefore avoids materialising all centres or running a
+separate radius query for each one. A retained centre is never scored
+only against the points used to generate it. This centre-level pruning
+is disabled for a user-supplied threshold or negative values. Under
+non-negative weights, the default automatic threshold, complete
 pair-intersection refinement, and exact scoring with no grid fallback,
 this screening is optimality-preserving for the single-disk problem: a
 cell containing a strictly improving centre cannot be removed. The
@@ -178,10 +248,34 @@ function uses the screened route for `method = "continuous"`.
 All three methods, including grid fallback, evaluate distances in
 `crs_metric` with the same closed-radius test and numerical boundary
 tolerance. Grid refinement restricts the searched centres, not the
-scoring portfolio. The continuous result's `refinement_methods`
-attribute identifies whether pair refinement or grid fallback was used.
-Floating-point safeguards do not constitute a formal numerical
-optimality certificate.
+scoring portfolio. With automatic screening for non-negative weights,
+grid fallback retains a previously evaluated trial centre if it scores
+higher. The `refinement_methods` attribute identifies whether pair
+refinement or grid fallback was used. A grid result is a feasible score,
+not a certificate for the continuous optimum or an upper bound for
+polygonal accumulation. Floating-point safeguards do not constitute a
+formal numerical optimality certificate. The point scorer's
+squared-distance allowance is relative to the squared radius. Reconcile
+the reported value using the returned contributing rows. Re-evaluating
+the centre with
+[`radius_sum`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md)
+can use a different distance metric or boundary test even in the same
+CRS. These checks do not prove that the ordinary result is feasible
+under the exact projected closed-disk model.
+
+A positive `max_relative_gap` or finite `time_limit` opts one continuous
+or grid hotspot with non-negative weights into verified bounds. The
+reported accumulation is a conservative sum for the listed, verified
+contributors; numerically ambiguous boundary records can be omitted.
+Verification concerns the stored, projected metre coordinates and input
+weights, not projection error or the true location of an object. Read
+`attr(result, "optimization")` for `upper_bound`, `relative_gap` (the
+difference divided by the upper bound) and `termination`. Missing bounds
+yield an unavailable gap. A search can stop with an unmet accuracy
+request. The grid and screening stages check the budget between batches;
+for a finite budget, the legacy continuous sweep is attempted only for
+small portfolios. A result from that sweep still needs independent
+verification.
 
 The underlying continuous hotspot problem can be viewed as a
 fixed-radius weighted circle placement problem. For point observations
@@ -263,4 +357,37 @@ rbind(
 #>            id      lon      lat amount_sum
 #> continuous  1 6.558472 53.19492       1315
 #> observed    1 6.556074 53.19490       1205
+
+# Projected input and output, with the same optimisation geometry.
+projected <- convert_crs_df(portfolio, 4326, 28992,
+  x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
+projected_hotspot <- concentration_hotspot(projected, "amount",
+  lon = "x", lat = "y", crs = 28992, progress = FALSE)
+projected_hotspot$hotspots
+#>   id        x        y amount_sum
+#> 1  1 233277.7 579333.1       1315
+
+# A best-effort budget with a requested 1 percent maximum gap.
+bounded <- concentration_hotspot(portfolio, "amount", max_relative_gap = .01,
+                                 time_limit = .2, progress = FALSE)
+attr(bounded, "optimization")
+#> $upper_bound
+#> [1] 1315
+#> 
+#> $relative_gap
+#> [1] 0
+#> 
+#> $termination
+#> [1] "exact"
+#> 
+
+points_sf <- sf::st_as_sf(projected, coords = c("x", "y"), crs = 28992)
+concentration_hotspot(points_sf, "amount", progress = FALSE)$hotspots
+#> Simple feature collection with 1 feature and 2 fields
+#> Geometry type: POINT
+#> Dimension:     XY
+#> Bounding box:  xmin: 233277.7 ymin: 579333.1 xmax: 233277.7 ymax: 579333.1
+#> Projected CRS: Amersfoort / RD New
+#>   id amount_sum                  geometry
+#> 1  1       1315 POINT (233277.7 579333.1)
 ```

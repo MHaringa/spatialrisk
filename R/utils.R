@@ -2,9 +2,13 @@
 #'
 #' This function converts a data.frame to a simple features (sf) object.
 #'
-#' @param df data.frame containing longitude and latitude columns
-#' @param lon column name for longitude values (default: "lon").
-#' @param lat column name for latitude values (default: "lat").
+#' @param df data.frame containing coordinate columns in \code{crs_from}.
+#' @param lon First coordinate column (longitude or projected x; default: "lon"),
+#'   interpreted in \code{crs_from} (EPSG:4326 by default). Set \code{crs_from} to the
+#'   actual source CRS; this function transforms the coordinates internally.
+#'   See \code{\link{convert_crs_df}} to transform coordinates in a data frame instead.
+#' @param lat Second coordinate column (latitude or projected y; default:
+#'   "lat"), interpreted in the same \code{crs_from} as \code{lon}.
 #' @param crs_from crs of the original coordinate system (default: 4326).
 #' @param crs_to crs of the target coordinate system (default: 3035).
 #'
@@ -18,46 +22,187 @@
 #' @keywords internal
 convert_df_to_sf <- function(df, lon = "lon", lat = "lat",
                              crs_from = 4326, crs_to = 3035) {
+  if (inherits(df, "sf")) return(sf::st_transform(df, crs_to))
   df_sf <- sf::st_as_sf(df, coords = c(lon, lat), crs = crs_from)
   sf::st_transform(df_sf, crs_to) # A metric CRS
 }
 
 
 
-#' Convert Coordinate Reference System (CRS)
+#' Transform Coordinates Between Coordinate Reference Systems (CRS)
 #'
-#' @description Convert Coordinate Reference System (CRS) of a data.frame
-#' from one CRS to another.
+#' @description Transform coordinate columns in a data.frame from one
+#' Coordinate Reference System (CRS) to another using \code{sf}.
 #'
-#' @param df data.frame to be converted.
-#' @param crs_from CRS code of the original coordinate system (default: 3035).
-#' @param crs_to CRS code of the target coordinate system (default: 4326).
-#' @param lon_from column name of longitude values in \code{df} (default: "x").
-#' @param lat_from column name of latitude values in \code{df} (default: "y").
-#' @param lon_to column name for longitude values in the converted data frame
-#'     (default: "lon").
-#' @param lat_to column name for latitude values in the converted data frame
-#'     (default: "lat").
+#' @param df A data.frame with two finite numeric coordinate columns and unique,
+#'   non-empty column names. \code{NULL} is returned unchanged. Objects of class
+#'   \code{sf} are not accepted; use \code{sf::st_transform()} for those objects.
+#' @param crs_from Source CRS as an EPSG code, a character CRS definition, or an
+#'   \code{sf::st_crs()} object. Default is \code{3035}.
+#' @param crs_to Target CRS in the same formats as \code{crs_from}.
+#'   Default is \code{4326}.
+#' @param x_from Name of the input column containing the x coordinate
+#'   (or longitude for a geographic CRS).
+#'   Default is \code{"x"}.
+#' @param y_from Name of the input column containing the y coordinate
+#'   (or latitude for a geographic CRS).
+#'   Default is \code{"y"}.
+#' @param x_to Name of the output x-coordinate column.
+#'   Default is \code{"lon"}.
+#' @param y_to Name of the output y-coordinate column.
+#'   Default is \code{"lat"}.
+#' @param lon_from,lat_from,lon_to,lat_to Deprecated aliases for
+#'   \code{x_from}, \code{y_from}, \code{x_to} and \code{y_to}, respectively.
+#'   Explicit use is softly deprecated. If an alias and its preferred argument
+#'   are both supplied, their values must agree; conflicting values cause an
+#'   error. Previous positional calls retain their meaning.
 #'
-#' @return data.frame with converted coordinates
+#' @details The two input coordinate columns are replaced by the output
+#' coordinate columns, which are appended after the other columns. Output names
+#' must be distinct and must not conflict with columns other than the two input
+#' coordinate columns. This allows in-place transformation using the same input
+#' and output names without silently overwriting other data. Coordinates must
+#' be finite before and after transformation.
+#'
+#' @return A data.frame preserving the row order, row names and non-coordinate
+#' columns, with transformed coordinates in \code{x_to} and \code{y_to}.
+#' An empty data.frame returns an empty data.frame with the output columns.
+#' \code{NULL} input returns \code{NULL} for backwards compatibility.
 #'
 #' @importFrom sf st_coordinates
 #' @importFrom sf st_drop_geometry
 #'
 #' @author Martin Haringa
 #'
+#' @examples
+#' locations <- data.frame(
+#'   lon = c(6.55, 6.57),
+#'   lat = c(53.23, 53.24),
+#'   amount = c(100, 200)
+#' )
+#' projected <- convert_crs_df(
+#'   locations,
+#'   crs_from = 4326,
+#'   crs_to = 3035,
+#'   x_from = "lon",
+#'   y_from = "lat",
+#'   x_to = "x",
+#'   y_to = "y"
+#' )
+#' projected
+#' # Generic x/y arguments can name longitude/latitude output columns.
+#' convert_crs_df(
+#'   projected, crs_from = 3035, crs_to = 4326,
+#'   x_from = "x", y_from = "y", x_to = "lon", y_to = "lat"
+#' )
+#'
 #' @export
 convert_crs_df <- function(df, crs_from = 3035, crs_to = 4326,
-                           lon_from = "x", lat_from = "y",
-                           lon_to = "lon", lat_to = "lat") {
-  if (!is.null(df) && nrow(df) > 0) {
-    df_sf <- convert_df_to_sf(df, lon_from, lat_from, crs_from, crs_to)
-    coord <- as.data.frame(sf::st_coordinates(df_sf))
-    names(coord) <- c(lon_to, lat_to)
-    cbind(sf::st_drop_geometry(df_sf), coord)
-  } else {
-    NULL
+                           x_from = "x", y_from = "y",
+                           x_to = "lon", y_to = "lat",
+                           lon_from = lifecycle::deprecated(),
+                           lat_from = lifecycle::deprecated(),
+                           lon_to = lifecycle::deprecated(),
+                           lat_to = lifecycle::deprecated()) {
+  if (is.null(df)) return(NULL)
+  if (!is.data.frame(df) || inherits(df, "sf")) {
+    stop("`df` must be a data.frame without sf geometry; use sf::st_transform() for sf objects.",
+         call. = FALSE)
   }
+  if (anyNA(names(df)) || any(!nzchar(names(df))) || anyDuplicated(names(df))) {
+    stop("`df` must have unique, non-empty column names.", call. = FALSE)
+  }
+  column_args <- list(x_from = x_from, y_from = y_from,
+                      x_to = x_to, y_to = y_to)
+  supplied <- c(!missing(x_from), !missing(y_from),
+                !missing(x_to), !missing(y_to))
+  aliases <- c("lon_from", "lat_from", "lon_to", "lat_to")
+  legacy_supplied <- c(!missing(lon_from), !missing(lat_from),
+                       !missing(lon_to), !missing(lat_to))
+  for (i in which(legacy_supplied)) {
+    value <- get(aliases[i], inherits = FALSE)
+    if (supplied[i] && !same_argument_value(column_args[[i]], value)) {
+      stop("Conflicting coordinate arguments: `", names(column_args)[i],
+           "` and its deprecated alias `", aliases[i],
+           "` must agree when both are supplied.", call. = FALSE)
+    }
+    column_args[i] <- list(value)
+  }
+  for (i in which(legacy_supplied)) {
+    lifecycle::deprecate_soft(
+      "0.8.4.9000", paste0("convert_crs_df(", aliases[i], ")"),
+      paste0("convert_crs_df(", names(column_args)[i], ")")
+    )
+  }
+  x_from <- column_args$x_from
+  y_from <- column_args$y_from
+  x_to <- column_args$x_to
+  y_to <- column_args$y_to
+  for (name in names(column_args)) {
+    column <- column_args[[name]]
+    if (!is.character(column) || length(column) != 1L || is.na(column) ||
+        !nzchar(column)) {
+      stop("`", name, "` must be a single non-empty column name.", call. = FALSE)
+    }
+  }
+  source_columns <- c(x_from, y_from)
+  target_columns <- c(x_to, y_to)
+  if (x_from == y_from || x_to == y_to) {
+    stop("Input coordinate names must be distinct, as must output coordinate names.",
+         call. = FALSE)
+  }
+  if (!all(source_columns %in% names(df))) {
+    stop("`df` must contain coordinate columns '", x_from, "' and '", y_from,
+         "'.", call. = FALSE)
+  }
+  conflicts <- intersect(target_columns, setdiff(names(df), source_columns))
+  if (length(conflicts)) {
+    stop("Output coordinate columns already exist in `df`: ",
+         paste(conflicts, collapse = ", "),
+         ". Choose different output names or remove these columns explicitly.",
+         call. = FALSE)
+  }
+  for (name in source_columns) {
+    if (!is.numeric(df[[name]]) || is.complex(df[[name]]) ||
+        !is.null(dim(df[[name]])) ||
+        any(!is.finite(df[[name]]))) {
+      stop("Coordinate column '", name, "' must contain finite numeric values.",
+           call. = FALSE)
+    }
+  }
+  crs_values <- list(crs_from = crs_from, crs_to = crs_to)
+  for (name in names(crs_values)) {
+    value <- crs_values[[name]]
+    valid_format <- inherits(value, "crs") ||
+      (is.character(value) && length(value) == 1L && !is.na(value) && nzchar(value)) ||
+      (is.numeric(value) && !is.complex(value) && length(value) == 1L &&
+         is.finite(value) && value > 0 && value <= .Machine$integer.max &&
+         value == floor(value))
+    crs <- if (valid_format) tryCatch(sf::st_crs(value), error = function(e) NULL)
+    if (is.null(crs) || is.na(crs)) {
+      stop("`", name, "` must specify a valid coordinate reference system.",
+           call. = FALSE)
+    }
+    crs_values[[name]] <- crs
+  }
+  df <- as.data.frame(df)
+  output <- df[, !names(df) %in% source_columns, drop = FALSE]
+  if (nrow(df) == 0L) {
+    output[[x_to]] <- numeric()
+    output[[y_to]] <- numeric()
+    return(output)
+  }
+  df_sf <- convert_df_to_sf(df[, source_columns, drop = FALSE], x_from, y_from,
+                             crs_values$crs_from, crs_values$crs_to)
+  coord <- sf::st_coordinates(df_sf)
+  if (nrow(coord) != nrow(df) || ncol(coord) != 2L || any(!is.finite(coord))) {
+    stop("Transformation did not produce finite two-dimensional coordinates for every row.",
+         call. = FALSE)
+  }
+  coord <- as.data.frame(coord)
+  names(coord) <- target_columns
+  rownames(coord) <- rownames(df)
+  cbind(output, coord)
 }
 
 
@@ -149,10 +294,13 @@ cells_above_threshold <- function(focal, threshold) {
 #'
 #' @description Map point coordinates to cell indices.
 #'
-#' @param pts data.frame with \code{lon} and \code{lat} columns in CRS 4326.
+#' @param pts data.frame with coordinate columns in \code{crs_from}.
 #' @param focal focal (SpatRaster).
-#' @param lon character.
-#' @param lat character.
+#' @param lon Name of the first coordinate column (longitude or projected x),
+#'   interpreted in \code{crs_from}. Coordinates are transformed internally to
+#'   \code{crs_to}; see \code{\link{convert_crs_df}} for data-frame CRS conversion.
+#' @param lat Name of the second coordinate column (latitude or projected y),
+#'   interpreted in the same \code{crs_from} as \code{lon}.
 #' @param crs_from crs from
 #' @param crs_to crs to
 #' @param r buffer around extent (in units of the crs).
@@ -203,8 +351,10 @@ map_points_to_cells <- function(pts, focal, lon, lat, crs_from, crs_to,
 update_rasterize <- function(old_rasterized, extent, new_spatvector, col) {
   crop_rasterized <- terra::crop(old_rasterized, extent)
   rasterized_box <- terra::rasterize(new_spatvector, crop_rasterized,
-                                     field = col, fun = sum, background = 0)
-  terra::merge(old_rasterized, rasterized_box, first = FALSE)
+                                     field = col, fun = sum, background = 0,
+                                     wopt = list(datatype = "FLT8S"))
+  terra::merge(old_rasterized, rasterized_box, first = FALSE,
+               wopt = list(datatype = "FLT8S"))
 }
 
 
@@ -251,15 +401,16 @@ update_rasterize <- function(old_rasterized, extent, new_spatvector, col) {
 #'
 #' @keywords internal
 update_focal <- function(old_focal, new_rasterized, extent, mw) {
-  cell_size <- terra::xres(new_rasterized)
-  mw_cells <- (nrow(mw) - 1) / 2
-  mw_dist <- mw_cells * cell_size
-  extent_focal <- extent + (2 * mw_dist) # Make ext bigger focal
+  reach <- (c(ncol(mw), nrow(mw)) - 1) / 2 * terra::res(new_rasterized)
+  halo <- rep(reach, each = 2L) * c(-1, 1)
+  bounds <- as.vector(extent)
+  extent_focal <- terra::ext(bounds + 2 * halo)
   crop_rast <- terra::crop(new_rasterized, extent_focal)
-  crop_focal <- terra::focal(crop_rast, w = mw, fun = "sum", na.rm = TRUE)
-  extent_update <- extent + mw_dist # Update only cells within radius
+  crop_focal <- hotspot_focal_sum(crop_rast, mw)
+  extent_update <- terra::ext(bounds + halo)
   focal_update <- terra::crop(crop_focal, extent_update) # Make bbox smaller
-  terra::merge(old_focal, focal_update, first = FALSE)
+  terra::merge(old_focal, focal_update, first = FALSE,
+               wopt = list(datatype = "FLT8S"))
 }
 
 
@@ -278,8 +429,11 @@ update_focal <- function(old_focal, new_rasterized, extent, mw) {
 #' @param cache data.frame containing previously saved highest concentrations.
 #' @param radius radius of circle in meters.
 #' @param crs_metric metric CRS used for candidate cell coordinates.
-#' @param lon longitude column name.
-#' @param lat latitude column name.
+#' @param lon Longitude column name in \code{dff}, in decimal degrees (EPSG:4326).
+#'   For observations in another CRS, first use \code{\link{convert_crs_df}} with the
+#'   source CRS as \code{crs_from} and \code{crs_to = 4326}.
+#' @param lat Latitude column name in \code{dff}, in decimal degrees (EPSG:4326).
+#'   See \code{\link{convert_crs_df}} for CRS conversion.
 #'
 #' @author Martin Haringa
 #'
@@ -293,7 +447,7 @@ concentration_per_candidate_cell <- function(candidate_cells, dff, value, size,
   colnames(dff)[colnames(dff) == value] <- "value"
   colnames(dff)[colnames(dff) == lon] <- "lon"
   colnames(dff)[colnames(dff) == lat] <- "lat"
-  if (!is.null(cells_to_refine)) {
+  if (!is.null(cells_to_refine) && nrow(cells_to_refine) > 0L) {
     mc <- max_conc_per_cell_cpp(cells_to_refine, dff, points, size, radius)
     colnames(mc)[colnames(mc) == "lon"] <- lon
     colnames(mc)[colnames(mc) == "lat"] <- lat

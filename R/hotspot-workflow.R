@@ -7,17 +7,29 @@
 #' prepared portfolio is used in more than one hotspot search strategy.
 #'
 #' @param data A data.frame containing point-level exposures. Must include
-#'   longitude and latitude in EPSG:4326 and the value of interest. Coordinates
-#'   are projected internally to `crs_metric`.
+#'   two coordinate columns in \code{crs} and the value of interest. Coordinates
+#'   are projected internally to \code{crs_metric}.
+#'   \code{sf} objects with non-empty XY POINT geometries are also accepted.
 #' @param value A string giving the numeric column in `data` to aggregate
 #'   within each radius.
 #' @param radius Numeric. Radius of the circle in meters.
 #' @param cell_size Numeric. Size of the raster cells used for the initial
 #'   screening raster.
-#' @param lon A string giving the longitude column in `data`.
-#' @param lat A string giving the latitude column in `data`.
-#' @param crs_metric Numeric. EPSG code for a projected CRS with meter units.
-#'   The default `3035` is ETRS89 / LAEA Europe.
+#' @param lon A string giving the first coordinate column in \code{data}
+#'   (longitude or projected x), interpreted in \code{crs}.
+#'   Ignored for \code{sf} input.
+#' @param lat A string giving the second coordinate column in \code{data}
+#'   (latitude or projected y), interpreted in \code{crs}.
+#'   Ignored for \code{sf} input.
+#' @param crs Input CRS as an EPSG code, character CRS definition, or
+#'   \code{sf::st_crs()} object. Default is \code{4326} for plain data frames.
+#'   \code{sf} input uses its stored CRS automatically; an explicit conflicting
+#'   CRS is an error. This is separate from \code{crs_metric}.
+#' @param crs_metric Projected calculation CRS with meter units, as an EPSG
+#'   code, character definition, or \code{sf::st_crs()} object. If omitted,
+#'   projected metre-based input uses its own CRS, while geographic input
+#'   retains \code{3035} (ETRS89 / LAEA Europe). Non-metre input requires an
+#'   explicit metre-based calculation CRS appropriate for the study area.
 #' @param x A prepared spatial-risk workflow object returned by
 #'   `prepare_spatialrisk()` or `select_candidates()`.
 #' @param grid_spacing Numeric. Spacing between candidate grid centres in the
@@ -52,6 +64,17 @@
 #' `prepare_spatialrisk()` and `select_candidates()` return an object of class
 #' `spatialrisk_hotspot_workflow`. `optimize_hotspot()` returns the same
 #' `hotspot` object structure as \code{\link{concentration_hotspot}}.
+#' Original record coordinates in \code{data} are retained in the input CRS;
+#' \code{metric} and geometric candidates use \code{crs_metric}. Projected input
+#' is processed directly without an intermediate EPSG:4326 conversion.
+#' Optimised centres are returned in the input CRS, and contributing-record
+#' coordinates are preserved exactly. \code{sf} input is retained in
+#' \code{spatial_input} and produces \code{sf} result tables in its original CRS.
+#' The input CRS is stored in \code{params$crs}; prepared objects created before
+#' this argument was introduced are interpreted as EPSG:4326.
+#' Radii and distances remain in meters; use a projection suitable for local
+#' distance calculations. The same reserved attribute names as
+#' \code{concentration_hotspot()} apply.
 #'
 #' @details
 #' The three-step interface decomposes the hotspot workflow without replacing
@@ -80,9 +103,10 @@
 #' cell. The five highest surviving point bounds also seed feasible trial
 #' centres; only their actual portfolio sums can raise the lower bound.
 #' Cells with a point bound strictly below that lower bound are removed.
-#' The focal window includes the requested radius plus a raster-cell
-#' diagonal. With non-negative values, its sum is therefore an upper bound for
-#' every exact centre located in that focal cell. Under the default automatic
+#' For automatic continuous search with non-negative values, the focal
+#' window uses the minimum distance between closed cell rectangles.
+#' It sums base cells within the radius of the centre cell, giving an
+#' upper bound for any centre in that cell. Under the default automatic
 #' threshold, observed and pair-intersection centres are mapped back to the
 #' raster and exact evaluation is restricted to centres that lie in a selected
 #' cell. For a point pair, its two possible circle centres are screened
@@ -131,23 +155,46 @@
 #' @export
 prepare_spatialrisk <- function(data, value, radius = 200, cell_size = 100,
                                 lon = "lon", lat = "lat",
-                                crs_metric = 3035) {
+                                crs_metric = 3035, crs = 4326) {
+  args <- list(data = data, value = value, radius = radius, cell_size = cell_size,
+               lon = lon, lat = lat)
+  if (!missing(crs_metric)) args["crs_metric"] <- list(crs_metric)
+  if (!missing(crs)) args["crs"] <- list(crs)
+  do.call(prepare_hotspot_workflow, args)
+}
+
+prepare_hotspot_workflow <- function(data, value, radius, cell_size,
+                                     lon, lat, crs_metric = 3035, crs = 4326,
+                                     rectangle = TRUE) {
   value <- validate_hotspot_value(value)
-  data <- as.data.frame(data)
+  info <- get_coordinate_info(data, crs, lon, lat, !missing(crs))
+  reserved <- c("id", "ix", "distance_m", "data_row", hotspot_sum_column(value))
+  if (!is.null(info$spatial) && any(reserved %in% names(info$spatial))) {
+    stop("sf column names conflict with hotspot output: ",
+         paste(intersect(reserved, names(info$spatial)), collapse = ", "),
+         ". Rename them before optimisation.",
+         call. = FALSE)
+  }
+  data <- as.data.frame(info$data)
+  lon <- info$lon
+  lat <- info$lat
+  crs_metric <- hotspot_working_crs(info, crs_metric, !missing(crs_metric))
   check_hotspot_columns(data, value, lon, lat)
   check_hotspot_crs_metric(crs_metric)
   check_hotspot_radius(radius)
   check_hotspot_cell_size(cell_size)
 
+  input_crs <- info$crs
   original <- data
   original$ix <- seq_len(nrow(original))
   # Metric coordinates are stored once so all later distance calculations use
   # Euclidean geometry in the chosen projected CRS.
-  metric <- convert_crs_df(original, 4326, crs_metric, lon, lat, "x", "y")
+  metric <- hotspot_metric_coordinates(original, input_crs, crs_metric, lon, lat)
   # The prepared object keeps both the rasterised portfolio and the metric
   # points, making the paper workflow reproducible step by step.
   state <- initialise_prepare_hotspot_state(original, value, radius, cell_size,
-                                            lon, lat, crs_metric)
+                                            lon, lat, crs_metric, input_crs,
+                                            rectangle = rectangle)
 
   out <- list(
     data = original,
@@ -158,11 +205,13 @@ prepare_spatialrisk <- function(data, value, radius = 200, cell_size = 100,
       lon = lon,
       lat = lat,
       crs_metric = crs_metric,
+      crs = input_crs,
       cell_size = cell_size
     ),
     candidates = NULL,
     state = state
   )
+  if (!is.null(info$spatial)) out$spatial_input <- info$spatial
   class(out) <- c("spatialrisk_hotspot_workflow", class(out))
   out
 }
@@ -234,10 +283,13 @@ select_candidates.spatialrisk_hotspot_workflow <- function(
   }
 
   hotspot_progress(progress, "Selecting terra focal candidate area.")
+  rectangle <- method == "continuous" && is.null(threshold) &&
+    hotspot_use_rectangle(x$metric[[p$value]])
   state <- x$state
   if (is.null(state)) {
     state <- initialise_prepare_hotspot_state(
-      x$data, p$value, p$radius, p$cell_size, p$lon, p$lat, p$crs_metric
+      x$data, p$value, p$radius, p$cell_size, p$lon, p$lat, p$crs_metric,
+      hotspot_source_crs(p), rectangle = rectangle
     )
   }
   if (is.null(state$focal)) {
@@ -245,12 +297,22 @@ select_candidates.spatialrisk_hotspot_workflow <- function(
          "`cell_size`, a larger dataset extent, or `method = \"observed\"`.",
          call. = FALSE)
   }
+  if (isTRUE(state$rectangle) != rectangle) {
+    state$moving_window <- hotspot_point_window(state$raster, p$radius, rectangle)
+    state$focal <- hotspot_focal_sum(state$rasterized, state$moving_window)
+    state$rectangle <- rectangle
+    state$focal_roundoff <- if (rectangle) {
+      hotspot_focal_roundoff(x$metric[[p$value]], state$moving_window)
+    } else 0
+  }
+  incumbent <- NULL
   if (is.null(threshold)) {
-    threshold <- estimate_hotspot_candidate_threshold(state$focal, x$data, p)
+    incumbent <- initial_hotspot_incumbent(state$focal, x$data, p)
+    threshold <- incumbent$concentration[1]
   }
   # Candidate cells are an interpretable inspection layer: their focal value is
   # high enough to warrant local refinement in the next optimisation step.
-  candidate_cells <- cells_above_threshold_with_values(state$focal, threshold)
+  candidate_cells <- hotspot_focal_candidates(state, threshold)
   if (method == "continuous" && is.null(x$params$threshold) &&
       all(x$metric[[p$value]] >= 0)) {
     screened <- tighten_hotspot_candidate_cells(
@@ -258,6 +320,7 @@ select_candidates.spatialrisk_hotspot_workflow <- function(
     )
     candidate_cells <- screened$cells
     threshold <- screened$threshold
+    if (!is.null(screened$improvement)) incumbent <- screened$improvement
   }
   approximate <- terra_screening_center(state$focal)
   approximate_cell <- terra::cellFromXY(
@@ -269,6 +332,7 @@ select_candidates.spatialrisk_hotspot_workflow <- function(
     state = state, cell = approximate_cell
   )
 
+  state$incumbent <- if (rectangle) incumbent else NULL
   x$state <- state
   x$candidates <- list(
     approximate_center = approximate,
@@ -312,6 +376,7 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
     caller = "optimize_hotspot"
   )
   n_hotspots <- args$n_hotspots
+  source_workflow <- x
   p <- complete_hotspot_workflow_params(x$params)
   validate_hotspot_search_settings(
     data = x$data,
@@ -354,7 +419,7 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
       progress,
       "Using full geometric candidate search over the active portfolio."
     )
-    return(concentration_hotspot_pair_intersections(
+    out <- concentration_hotspot_pair_intersections(
       data = data,
       value = p$value,
       top_n = n_hotspots,
@@ -362,8 +427,10 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
       lon = p$lon,
       lat = p$lat,
       crs_metric = p$crs_metric,
-      progress = progress
-    ))
+      progress = progress,
+      crs = hotspot_source_crs(p)
+    )
+    return(hotspot_result_in_input_crs(out, source_workflow))
   }
 
   if (p$method == "observed") {
@@ -378,10 +445,11 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
       crs_metric = p$crs_metric,
       print_progress = progress,
       cell_size = p$radius,
-      candidate_rows = x$candidates$data_row
+      candidate_rows = x$candidates$data_row,
+      crs = hotspot_source_crs(p)
     )
     attr(out, "candidate_search") <- "screened"
-    return(out)
+    return(hotspot_result_in_input_crs(out, source_workflow))
   }
 
   if (p$method == "grid") {
@@ -396,10 +464,11 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
       lon = p$lon,
       lat = p$lat,
       crs_metric = p$crs_metric,
-      progress = progress
+      progress = progress,
+      crs = hotspot_source_crs(p)
     )
     attr(out, "candidate_search") <- "screened"
-    return(out)
+    return(hotspot_result_in_input_crs(out, source_workflow))
   }
 
   out <- concentration_hotspot_pair_refine(
@@ -416,10 +485,12 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
     crs_metric = p$crs_metric,
     progress = progress,
     initial_candidate_cells = x$candidates$cells,
-    initial_state = x$state
+    initial_state = x$state,
+    crs = hotspot_source_crs(p),
+    initial_incumbent = x$state$incumbent
   )
   attr(out, "candidate_search") <- "screened"
-  out
+  hotspot_result_in_input_crs(out, source_workflow)
 }
 
 #' @export
@@ -486,11 +557,8 @@ plot.spatialrisk_hotspot_workflow <- function(x, type = c("auto", "raster",
   }
 
   if (is.data.frame(x$candidates)) {
-    candidates <- convert_crs_df(x$candidates, p$crs_metric, 4326,
-                                 lon_from = "x", lat_from = "y",
-                                 lon_to = p$lon, lat_to = p$lat)
-    candidates <- convert_df_to_sf(candidates, p$lon, p$lat, 4326,
-                                   p$crs_metric)
+    candidates <- sf::st_as_sf(x$candidates, coords = c("x", "y"),
+                                crs = p$crs_metric)
     return(mapview::mapview(candidates, layer.name = "Observed candidates",
                             map.types = basemaps, ...))
   }
@@ -560,8 +628,12 @@ HOTSPOT_LOWER_BOUND_SEED_CELLS <- 5L
 HOTSPOT_LOWER_BOUND_TRIALS_PER_AXIS <- 10L
 
 estimate_hotspot_candidate_threshold <- function(focal, data, params) {
+  initial_hotspot_incumbent(focal, data, params)$concentration[1]
+}
+
+initial_hotspot_incumbent <- function(focal, data, params) {
   top_focals <- top_n_focals(focal, n = HOTSPOT_LOWER_BOUND_SEED_CELLS)
-  metric_hotspot_lower_bound(top_focals, data, params)$concentration[1]
+  metric_hotspot_lower_bound(top_focals, data, params)
 }
 
 metric_hotspot_lower_bound <- function(candidate_cells, data, params,
@@ -576,14 +648,8 @@ metric_hotspot_lower_bound <- function(candidate_cells, data, params,
   y_candidates <- rep(candidate_cells$y, each = nrow(grid)) +
     rep(grid$dy, times = nrow(candidate_cells))
 
-  if (is.null(metric)) metric <- convert_crs_df(
-    data,
-    crs_from = 4326,
-    crs_to = params$crs_metric,
-    lon_from = params$lon,
-    lat_from = params$lat,
-    lon_to = "x",
-    lat_to = "y"
+  if (is.null(metric)) metric <- hotspot_metric_coordinates(
+    data, hotspot_source_crs(params), params$crs_metric, params$lon, params$lat
   )
   ix <- if ("ix" %in% names(metric)) metric$ix else seq_len(nrow(metric))
 
@@ -602,13 +668,15 @@ metric_hotspot_lower_bound <- function(candidate_cells, data, params,
 }
 
 initialise_prepare_hotspot_state <- function(data, value, radius, cell_size,
-                                             lon, lat, crs_metric) {
+                                             lon, lat, crs_metric, crs = 4326,
+                                             rectangle = TRUE) {
   tryCatch(
     initialise_terra_hotspot_state(data, value, radius, cell_size,
-                                   lon, lat, crs_metric),
+                                   lon, lat, crs_metric, crs,
+                                   rectangle = rectangle && hotspot_use_rectangle(data[[value]])),
     error = function(e) {
-      metric_sf <- convert_crs_df(data, 4326, crs_metric, lon, lat, "x", "y")
-      terra_crs <- paste0("EPSG:", crs_metric)
+      metric_sf <- hotspot_metric_coordinates(data, crs, crs_metric, lon, lat)
+      terra_crs <- crs_definition(crs_metric)
       spatvctr <- terra::vect(metric_sf, geom = c("x", "y"), crs = terra_crs)
       raster <- hotspot_raster_template(spatvctr, cell_size, terra_crs, radius)
       rasterized <- terra::rasterize(spatvctr, raster, field = value, fun = sum)
@@ -664,10 +732,11 @@ tighten_hotspot_candidate_cells <- function(cells, state, metric, value,
     cells[seeds, , drop = FALSE], data = NULL,
     params = list(cell_size = min(geometry$xres, geometry$yres),
                   radius = radius, value = value), metric = metric
-  )$concentration[1]
-  threshold <- max(threshold, feasible)
+  )
+  improvement <- if (feasible$concentration[1] > threshold) feasible
+  threshold <- max(threshold, feasible$concentration[1])
   cells <- cells[cells$point_upper_bound >= threshold, , drop = FALSE]
-  list(cells = cells, threshold = threshold)
+  list(cells = cells, threshold = threshold, improvement = improvement)
 }
 
 candidate_cells_polygons <- function(focal, candidate_cells) {

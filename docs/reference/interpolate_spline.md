@@ -36,19 +36,30 @@ interpolate_spline(
 
 - lon_obs:
 
-  Column in `observations` with longitude.
+  Column in `observations` with longitude in decimal degrees
+  (EPSG:4326). For another CRS, first use
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  with the source CRS as `crs_from` and `crs_to = 4326`.
 
 - lat_obs:
 
-  Column in `observations` with latitude.
+  Column in `observations` with latitude in decimal degrees (EPSG:4326).
+  See
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for CRS conversion.
 
 - lon_targets:
 
-  Column in `targets` with longitude.
+  Column in `targets` with longitude in decimal degrees (EPSG:4326). For
+  another CRS, first use
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  with the source CRS as `crs_from` and `crs_to = 4326`.
 
 - lat_targets:
 
-  Column in `targets` with latitude.
+  Column in `targets` with latitude in decimal degrees (EPSG:4326). See
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for CRS conversion.
 
 - k:
 

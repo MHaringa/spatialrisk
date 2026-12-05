@@ -5,17 +5,22 @@
 #'
 #' @param polygons An object of class \code{sf} containing polygon geometries.
 #' @param points A data.frame containing point coordinates and the value to
-#'   summarise.
+#'   summarise, or an \code{sf} object with non-empty XY POINT geometries.
 #' @param value A string giving the name of the numeric column in \code{points}
 #'   to summarise.
 #' @param fun A summary function, such as \code{sum}, \code{mean}, or
 #'   \code{length}. Default is \code{sum}.
-#' @param lon A string with the name of the longitude column in \code{points}.
-#'   Default is \code{"lon"}.
-#' @param lat A string with the name of the latitude column in \code{points}.
-#'   Default is \code{"lat"}.
-#' @param crs Coordinate reference system of the point coordinates. Default is
-#'   \code{4326}.
+#' @param lon A string with the name of the first coordinate column in
+#'   \code{points} (longitude or projected x). Default is \code{"lon"}.
+#'   Coordinates are interpreted in \code{crs}. Ignored for \code{sf} input.
+#' @param lat A string with the name of the second coordinate column in
+#'   \code{points} (latitude or projected y). Default is \code{"lat"}.
+#'   Coordinates must use the same input \code{crs} as \code{lon}. Ignored for
+#'   \code{sf} input.
+#' @param crs Input point CRS as an EPSG code, character definition, or
+#'   \code{sf::st_crs()} object. Defaults to \code{4326} for plain data frames.
+#'   \code{sf} points use their geometry CRS; explicit conflicting CRS arguments
+#'   are rejected.
 #' @param output_col Optional string giving the name of the output column. If
 #'   \code{NULL}, the name is created from \code{value} and \code{fun}, for
 #'   example \code{"amount_sum"} or \code{"amount_mean"}.
@@ -28,6 +33,9 @@
 #'
 #' @return An \code{sf} object equal to \code{polygons} with an additional
 #'   summary column.
+#'   For \code{sf} points, the original polygon CRS is preserved. For plain
+#'   data-frame points, the legacy behaviour is retained: polygons are returned
+#'   in the point input CRS.
 #'
 #' @importFrom sf st_as_sf
 #' @importFrom sf st_buffer
@@ -56,6 +64,10 @@ summarise_points_by_polygon <- function(polygons, points, value, fun = sum,
   if (!inherits(polygons, "sf")) {
     stop("`polygons` must be an sf object.", call. = FALSE)
   }
+  info <- get_coordinate_info(points, crs, lon, lat, !missing(crs), distance = FALSE)
+  point_data <- info$data
+  lon <- info$lon
+  lat <- info$lat
 
   column_args <- list(value, lon, lat)
   if (!is.null(output_col)) {
@@ -68,21 +80,17 @@ summarise_points_by_polygon <- function(polygons, points, value, fun = sum,
     stop("Column arguments must be single non-missing strings.", call. = FALSE)
   }
 
-  if (!all(c(lon, lat, value) %in% names(points))) {
+  if (!all(c(lon, lat, value) %in% names(point_data))) {
     stop("`points` must contain columns '", lon, "', '", lat, "', and '",
          value, "'.", call. = FALSE)
   }
 
-  if (!is.numeric(points[[lon]]) || !is.numeric(points[[lat]])) {
+  if (!is.numeric(point_data[[lon]]) || !is.numeric(point_data[[lat]])) {
     stop(lon, " and ", lat, " must be numeric.", call. = FALSE)
   }
 
   if (!is.numeric(points[[value]])) {
     stop("Column '", value, "' must be numeric.", call. = FALSE)
-  }
-
-  if (!is.numeric(crs) || length(crs) != 1 || is.na(crs)) {
-    stop("`crs` must be a single numeric EPSG code.", call. = FALSE)
   }
 
   if (!is.logical(na.rm) || length(na.rm) != 1 || is.na(na.rm)) {
@@ -114,9 +122,10 @@ summarise_points_by_polygon <- function(polygons, points, value, fun = sum,
 
   polygons_work <- polygons
   polygons_work[[polygon_id]] <- seq_len(nrow(polygons_work))
-  polygons_work <- transform_polygons(polygons_work, crs, repair_geometry)
-
-  points_sf <- sf::st_as_sf(points, coords = c(lon, lat), crs = crs)
+  points_sf <- if (is.null(info$spatial)) {
+    polygons_work <- transform_polygons(polygons_work, info$crs, repair_geometry)
+    sf::st_as_sf(point_data, coords = c(lon, lat), crs = info$crs)
+  } else sf::st_transform(points, sf::st_crs(polygons))
   joined <- suppressMessages(
     sf::st_join(points_sf[, value, drop = FALSE],
                 polygons_work[, polygon_id, drop = FALSE],

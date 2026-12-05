@@ -21,7 +21,8 @@ double distance_tolerance(const double radius) {
 }
 
 double squared_distance_tolerance(const double radius2) {
-  return kDistanceRelativeTolerance * std::max(1.0, radius2);
+  // An absolute floor in squared metres can dominate a small disk.
+  return kDistanceRelativeTolerance * radius2;
 }
 
 long long cell_key(const long long gx, const long long gy) {

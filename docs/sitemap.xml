@@ -1,13 +1,20 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://mharinga.github.io/spatialrisk/404.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/articles/exposure-hazard-modelling.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/articles/fixed-radius-concentration.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/articles/index.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/articles/visualisation.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/articles/vulnerability-damage-modelling.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/authors.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/index.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/news/index.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/Groningen.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/add_damage_ratio.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/add_hazard_intensity.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/add_risk_zone.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/add_scenario_loss.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/cells_above_threshold.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/check_exposure.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/choropleth.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/choropleth_ggplot2.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/concentration.html</loc></url>
@@ -15,8 +22,10 @@
 <url><loc>https://mharinga.github.io/spatialrisk/reference/concentration_per_candidate_cell.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/convert_crs_df.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/convert_df_to_sf.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/damage_curve.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/find_highest_concentration.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/haversine.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/hazard_layer.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/highest_concentration.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/highest_concentration_candidate.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/index.html</loc></url>
@@ -41,8 +50,13 @@
 <url><loc>https://mharinga.github.io/spatialrisk/reference/points_in_circle.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/points_to_polygon.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/points_within_radius.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/polygon_to_disk.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/predict_damage_ratio.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/prepare_exposure.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/prepare_spatialrisk.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/radius_sum.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/read_hazard.html</loc></url>
+<url><loc>https://mharinga.github.io/spatialrisk/reference/shift_damage_curve.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/summarise_points_by_polygon.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/top_n_focals.html</loc></url>
 <url><loc>https://mharinga.github.io/spatialrisk/reference/update_focal.html</loc></url>

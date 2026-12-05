@@ -7,8 +7,8 @@ metric_toy_data <- function() {
     amount = c(10, 20, 30, 40)
   )
   convert_crs_df(metric, crs_from = 3035, crs_to = 4326,
-                 lon_from = "x", lat_from = "y",
-                 lon_to = "lon", lat_to = "lat")
+                 x_from = "x", y_from = "y",
+                 x_to = "lon", y_to = "lat")
 }
 
 test_that("observed method returns a hotspot object", {
@@ -113,8 +113,8 @@ test_that("observed-points strategy works on a deterministic toy dataset", {
 test_that("indexed_points_in_radius_cpp matches points_within_radius", {
   toy <- metric_toy_data()
   metric <- convert_crs_df(toy, crs_from = 4326, crs_to = 3035,
-                           lon_from = "lon", lat_from = "lat",
-                           lon_to = "x", lat_to = "y")
+                           x_from = "lon", y_from = "lat",
+                           x_to = "x", y_to = "y")
   metric$ix <- seq_len(nrow(metric))
 
   center <- metric[1, ]

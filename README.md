@@ -203,6 +203,73 @@ This compact comparison illustrates that the maximum fixed-radius
 concentration does not necessarily need to be centred on an observed
 risk location.
 
+## Coordinate systems and sf input
+
+Plain data frames default to longitude/latitude in EPSG:4326. Supply `crs`
+for projected coordinates; no manual conversion to longitude/latitude is needed.
+For example, use Dutch RD coordinates (EPSG:28992) directly:
+
+``` r
+projected <- data.frame(
+  x = c(230000, 230030, 230060),
+  y = c(580000, 580040, 580080),
+  amount = c(100, 200, 150)
+)
+hotspot <- concentration_hotspot(projected, "amount",
+  lon = "x", lat = "y", crs = 28992, radius = 200)
+```
+
+With `sf` POINT input, the geometry and its CRS are detected automatically:
+
+``` r
+points_sf <- sf::st_as_sf(projected, coords = c("x", "y"), crs = 28992)
+hotspot <- concentration_hotspot(points_sf, "amount", radius = 200)
+hotspot$hotspots  # sf centres in EPSG:28992
+radius_sum(points_sf, points_sf, "amount", radius = 200)
+```
+
+`points_within_radius()` and `radius_sum()` use Haversine distances for
+geographic data and direct Euclidean distances for projected data. Known linear
+units are converted to metres. Radii and returned distances are always in metres.
+Choose a projected CRS suitable for distance calculations in the study area;
+Web Mercator, for example, is not generally suitable for accurate local distances.
+Hotspot optimisation retains its projected Euclidean geometry: geographic input
+uses the existing `crs_metric = 3035` default, while metre-based projected input
+uses its own CRS unless `crs_metric` is specified explicitly. Non-metre hotspot
+input requires an explicit metre-based calculation CRS. `sf` results preserve
+the input CRS and non-geometry attributes; reserved output names must be renamed
+before use. `convert_crs_df()` remains available for explicit coordinate
+transformations. Its generic x/y arguments also accept longitude/latitude
+column names:
+
+```r
+convert_crs_df(
+  data.frame(x = 4500000, y = 3500000, amount = 100),
+  crs_from = 3035, crs_to = 4326,
+  x_from = "x", y_from = "y", x_to = "lon", y_to = "lat"
+)
+```
+
+## Exposure and hazard building blocks
+
+Prepare point exposures, inspect data quality, and extract a user-supplied
+raster without changing the original geometry or CRS:
+
+```r
+exposure <- prepare_exposure(portfolio)
+check_exposure(exposure)
+flood <- read_hazard("flood_depth.tif", peril = "flood",
+                     intensity_measure = "depth", unit = "m")
+exposure <- add_hazard_intensity(exposure, flood, output_col = "flood_depth")
+exposure <- add_risk_zone(exposure, zones, zone_id = "code")
+```
+
+Insurance attributes are optional. Missing hazard values remain `NA`, not zero;
+multilayer rasters require an explicit layer selection. These are independent
+spatial building blocks, not an event or loss model. The
+`vignette("exposure-hazard-modelling", package = "spatialrisk")` gives a complete
+synthetic example that runs without external data or internet access.
+
 ## Polygon-based reporting
 
 Point-level concentration analysis is often followed by reporting at an
@@ -245,6 +312,8 @@ choropleth(
 <img src="man/figures/README-unnamed-chunk-10-1.png" alt="Choropleth map of total insured amount by Dutch province."  />
 
 ## Where to go next
+
+- Exposure preparation and hazard extraction: `vignette("exposure-hazard-modelling", package = "spatialrisk")`
 
 - Fixed-radius concentration analysis:
   `vignette("fixed-radius-concentration", package = "spatialrisk")`

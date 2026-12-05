@@ -65,7 +65,7 @@ a numeric point exposure or value for each reporting area.</p>
 
 <dt id="arg-points">points<a class="anchor" aria-label="anchor" href="#arg-points"></a></dt>
 <dd><p>A data.frame containing point coordinates and the value to
-summarise.</p></dd>
+summarise, or an <code>sf</code> object with non-empty XY POINT geometries.</p></dd>
 
 
 <dt id="arg-value">value<a class="anchor" aria-label="anchor" href="#arg-value"></a></dt>
@@ -79,18 +79,23 @@ to summarise.</p></dd>
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>A string with the name of the longitude column in <code>points</code>.
-Default is <code>"lon"</code>.</p></dd>
+<dd><p>A string with the name of the first coordinate column in
+<code>points</code> (longitude or projected x). Default is <code>"lon"</code>.
+Coordinates are interpreted in <code>crs</code>. Ignored for <code>sf</code> input.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>A string with the name of the latitude column in <code>points</code>.
-Default is <code>"lat"</code>.</p></dd>
+<dd><p>A string with the name of the second coordinate column in
+<code>points</code> (latitude or projected y). Default is <code>"lat"</code>.
+Coordinates must use the same input <code>crs</code> as <code>lon</code>. Ignored for
+<code>sf</code> input.</p></dd>
 
 
 <dt id="arg-crs">crs<a class="anchor" aria-label="anchor" href="#arg-crs"></a></dt>
-<dd><p>Coordinate reference system of the point coordinates. Default is
-<code>4326</code>.</p></dd>
+<dd><p>Input point CRS as an EPSG code, character definition, or
+<code><a href="https://r-spatial.github.io/sf/reference/st_crs.html" class="external-link">sf::st_crs()</a></code> object. Defaults to <code>4326</code> for plain data frames.
+<code>sf</code> points use their geometry CRS; explicit conflicting CRS arguments
+are rejected.</p></dd>
 
 
 <dt id="arg-output-col">output_col<a class="anchor" aria-label="anchor" href="#arg-output-col"></a></dt>
@@ -117,7 +122,10 @@ if transforming polygon geometries fails. Default is <code>TRUE</code>.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An <code>sf</code> object equal to <code>polygons</code> with an additional
-  summary column.</p>
+  summary column.
+  For <code>sf</code> points, the original polygon CRS is preserved. For plain
+  data-frame points, the legacy behaviour is retained: polygons are returned
+  in the point input CRS.</p>
     </div>
 
     <div class="section level2">

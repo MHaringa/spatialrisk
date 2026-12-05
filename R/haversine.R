@@ -5,13 +5,17 @@
 #' distance or "as the crow flies".
 #'
 #' @param lat_from Numeric. Latitude(s) of the starting point(s) in decimal
-#'   degrees (EPSG:4326).
+#'   degrees (EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param lon_from Numeric. Longitude(s) of the starting point(s) in decimal
-#'   degrees (EPSG:4326).
+#'   degrees (EPSG:4326). For points in another CRS, first transform their
+#'   coordinate data frame with \code{\link{convert_crs_df}}, specifying the source CRS
+#'   as \code{crs_from} and \code{crs_to = 4326}, then extract the coordinate vectors.
 #' @param lat_to Numeric. Latitude(s) of the destination point(s) in decimal
-#'   degrees (EPSG:4326).
+#'   degrees (EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param lon_to Numeric. Longitude(s) of the destination point(s) in decimal
-#'   degrees (EPSG:4326).
+#'   degrees (EPSG:4326). For points in another CRS, first transform their
+#'   coordinate data frame with \code{\link{convert_crs_df}}, specifying the source CRS
+#'   as \code{crs_from} and \code{crs_to = 4326}, then extract the coordinate vectors.
 #' @param r Numeric. Radius of the Earth in meters (default = 6378137).
 #'
 #' @references Sinnott, R.W, 1984. Virtues of the Haversine. Sky and Telescope

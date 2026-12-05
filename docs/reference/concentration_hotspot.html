@@ -75,7 +75,11 @@ This function is a wrapper around the decomposed workflow
 <span>  progress <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"continuous"</span>, <span class="st">"observed"</span>, <span class="st">"grid"</span><span class="op">)</span>,</span>
 <span>  top_n <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  grid_precision <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  grid_precision <span class="op">=</span> <span class="fu">lifecycle</span><span class="fu">::</span><span class="fu"><a href="https://lifecycle.r-lib.org/reference/deprecated.html" class="external-link">deprecated</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  crs <span class="op">=</span> <span class="fl">4326</span>,</span>
+<span>  object_radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  max_relative_gap <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  time_limit <span class="op">=</span> <span class="cn">Inf</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -85,8 +89,10 @@ This function is a wrapper around the decomposed workflow
 
 <dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>A data.frame containing point-level exposures. Must include columns
-for longitude and latitude in EPSG:4326 and the value of interest. The
-coordinates are projected internally to `crs_metric`.</p></dd>
+for two coordinates in <code>crs</code> and the value of interest. The
+coordinates are projected internally to <code>crs_metric</code>.
+Alternatively, supply an <code>sf</code> object with non-empty XY POINT geometry;
+its coordinates and CRS are read from the geometry.</p></dd>
 
 
 <dt id="arg-value">value<a class="anchor" aria-label="anchor" href="#arg-value"></a></dt>
@@ -130,19 +136,24 @@ refinement used by <code>method = "grid"</code>. Default is <code>1500</code>.</
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>A string giving the longitude column in <code>data</code>. Default is
-<code>"lon"</code>.</p></dd>
+<dd><p>A string giving the first coordinate column in <code>data</code>
+(longitude or projected x), interpreted in <code>crs</code>. Default is
+<code>"lon"</code>.
+Ignored for <code>sf</code> input.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>A string giving the latitude column in <code>data</code>. Default is
-<code>"lat"</code>.</p></dd>
+<dd><p>A string giving the second coordinate column in <code>data</code>
+(latitude or projected y), interpreted in <code>crs</code>. Default is
+<code>"lat"</code>.
+Ignored for <code>sf</code> input.</p></dd>
 
 
 <dt id="arg-crs-metric">crs_metric<a class="anchor" aria-label="anchor" href="#arg-crs-metric"></a></dt>
-<dd><p>Numeric. EPSG code for a projected CRS with meter units,
+<dd><p>Projected calculation CRS with meter units,
 used for distances, buffers, raster cells, and pair-intersection
-calculations. The default <code>3035</code> is ETRS89 / LAEA Europe and is a
+calculations. If omitted, projected meter-based input uses its own CRS;
+geographic input retains <code>3035</code> (ETRS89 / LAEA Europe), which is a
 suitable default for Europe-wide applications. For other regions, choose a
 metric CRS appropriate to the study area, for example a local UTM zone,
 <code>5070</code> for the conterminous United States, or <code>3577</code> for
@@ -170,20 +181,72 @@ centres. <code>"grid"</code> uses projected grid refinement.</p></dd>
 <dt id="arg-grid-precision">grid_precision<a class="anchor" aria-label="anchor" href="#arg-grid-precision"></a></dt>
 <dd><p>Deprecated. Use <code>grid_spacing</code> instead.</p></dd>
 
+
+<dt id="arg-crs">crs<a class="anchor" aria-label="anchor" href="#arg-crs"></a></dt>
+<dd><p>Input CRS as an EPSG code, character CRS definition, or
+<code><a href="https://r-spatial.github.io/sf/reference/st_crs.html" class="external-link">sf::st_crs()</a></code> object. Default is <code>4326</code> (longitude/latitude in
+decimal degrees) for plain data frames. <code>sf</code> input uses its stored CRS
+automatically; an explicit conflicting CRS is an error. This describes
+the input, not the metric calculation CRS.</p></dd>
+
+
+<dt id="arg-object-radius">object_radius<a class="anchor" aria-label="anchor" href="#arg-object-radius"></a></dt>
+<dd><p>Disk radii in metres: one non-negative number, a vector
+in input row order, or the name of a numeric input column. <code>NULL</code>
+(default) or all zero preserves the original point search.</p></dd>
+
+
+<dt id="arg-max-relative-gap">max_relative_gap<a class="anchor" aria-label="anchor" href="#arg-max-relative-gap"></a></dt>
+<dd><p>Optional maximum proportional underestimation of
+the continuous optimum, from 0 to 1. For example, 0.01 allows stopping
+when the verified gap is at most 1 percent. The default does not request
+early stopping.</p></dd>
+
+
+<dt id="arg-time-limit">time_limit<a class="anchor" aria-label="anchor" href="#arg-time-limit"></a></dt>
+<dd><p>Optional best-effort wall-clock budget in seconds (default
+<code>Inf</code>). A finite budget includes preparation. Even a zero budget
+completes a first feasible evaluation. Projection and indivisible search
+steps can overrun the budget.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>hotspot</code>. The main components are
   <code>hotspots</code>, containing the selected centre coordinates and summed
-  values, and <code>contributing_points</code>, containing the points inside the
-  selected hotspot radii. The summed value column is named from <code>value</code>;
+  values, and <code>contributing_points</code>, containing the contributing
+  records. The summed value column is named from <code>value</code>;
   for example, <code>value = "amount"</code> creates an <code>amount_sum</code> column.
   In <code>contributing_points</code>, <code>data_row</code> gives the row number of the
-  contributing point in the original input data.</p>
+  contributing point in the original input data.
+  Centre coordinates are returned in the input <code>crs</code>, using the input
+  coordinate column names. Contributing-record coordinates are preserved
+  exactly. For non-EPSG:4326 input, the CRS is stored in the <code>crs</code>
+  attribute for plotting; its absence in existing objects means EPSG:4326.
+  <code>sf</code> input returns <code>sf</code> centre and contributing-point tables in
+  the original CRS, preserving contributing geometries and attributes.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The default <code>method = "continuous"</code> first uses terra
+    <p>Projected input is processed directly in the calculation CRS,
+  without an intermediate longitude/latitude conversion. All radii and
+  distances remain in meters. Choose a projected CRS suitable for distance
+  calculations in the study area. Non-metre input requires an explicit
+  metre-based <code>crs_metric</code>. As before, geographic hotspot optimisation
+  uses projected Euclidean geometry, not a geodesic circle optimiser.
+  Reserved hotspot output names must not be input attributes; for <code>sf</code>
+  input this also applies to <code>id</code>, <code>ix</code>, and <code>distance_m</code>.</p>
+<p>With positive object radii, a record contributes its full weight when
+  its disk intersects the closed accumulation disk, so its centre need
+  not lie inside the accumulation disk shown on the map. The search uses
+  the sum of the two radii as the inclusion distance and keeps the physical
+  accumulation radius unchanged. Geographic disk input requires an explicit
+  projected <code>crs_metric</code>; projected disk input supports linear units
+  convertible to metres. The <code>refinement_methods</code> attribute indicates
+  whether pair-intersection or grid refinement was used. For polygon
+  input, use <code><a href="polygon_to_disk.html">polygon_to_disk</a></code> as an explicit upper-bound
+  representation, then <code><a href="radius_sum.html">radius_sum</a></code> to evaluate actual footprints.</p>
+<p>The default <code>method = "continuous"</code> first uses terra
   rasterisation and focal sums to identify candidate areas above an
   automatically estimated lower bound. It then refines all retained areas
   using observed local points and the circle centres implied by local point
@@ -193,10 +256,12 @@ centres. <code>"grid"</code> uses projected grid refinement.</p></dd>
   than <code>max_refinement_points</code> local points are involved, it falls back
   to the grid refinement used by <code>method = "grid"</code>. In that fallback
   case, <code>grid_spacing</code> controls the local refinement grid; otherwise
-  the pair-intersection step does not use <code>grid_spacing</code>. The
-  focal window includes the radius plus a raster-cell diagonal. For
-  non-negative values this makes the focal sum an upper bound for exact
-  centres in that cell. A second screening bound sums only active points
+  the pair-intersection step does not use <code>grid_spacing</code>. With
+  non-negative values and automatic screening, the focal window includes
+  base cells whose closed rectangles are within the radius of the centre
+  cell, including numerical boundary tolerance. For disk objects the
+  window uses each class's largest effective inclusion radius.
+  A second screening bound sums only active points
   within the radius of the centre-cell rectangle, including numerical
   boundary tolerance. Feasible trial centres in the most promising surviving
   cells can improve the lower bound before further pruning. With the default automatic lower bound, exact
@@ -225,9 +290,31 @@ centres. <code>"grid"</code> uses projected grid refinement.</p></dd>
 <p>All three methods, including grid fallback, evaluate distances in
 <code>crs_metric</code> with the same closed-radius test and numerical boundary
 tolerance. Grid refinement restricts the searched centres, not the scoring
-portfolio. The continuous result's <code>refinement_methods</code> attribute
-identifies whether pair refinement or grid fallback was used. Floating-point
-safeguards do not constitute a formal numerical optimality certificate.</p>
+portfolio. With automatic screening for non-negative weights, grid fallback
+retains a previously evaluated trial centre if it scores higher. The
+<code>refinement_methods</code> attribute identifies whether pair refinement or
+grid fallback was used. A grid result is a feasible score, not a certificate
+for the continuous optimum or an upper bound for polygonal accumulation.
+Floating-point safeguards do not constitute a formal numerical
+optimality certificate. The point scorer's squared-distance allowance
+is relative to the squared radius. Reconcile the reported value using the
+returned contributing rows. Re-evaluating the centre with
+<code><a href="radius_sum.html">radius_sum</a></code> can use a different distance metric or boundary
+test even in the same CRS. These checks do not prove that the ordinary
+result is feasible under the exact projected closed-disk model.</p>
+<p>A positive <code>max_relative_gap</code> or finite <code>time_limit</code> opts one
+continuous or grid hotspot with non-negative weights into verified bounds.
+The reported accumulation is a conservative sum for the listed, verified
+contributors; numerically ambiguous boundary records can be omitted.
+Verification concerns the stored, projected metre coordinates and input
+weights, not projection error or the true location of an object. Read
+<code>attr(result, "optimization")</code> for <code>upper_bound</code>,
+<code>relative_gap</code> (the difference divided by the upper bound) and
+<code>termination</code>. Missing bounds yield an unavailable gap. A search
+can stop with an unmet accuracy request. The grid and screening stages
+check the budget between batches; for a finite budget, the legacy
+continuous sweep is attempted only for small portfolios. A result from
+that sweep still needs independent verification.</p>
 <p>The underlying continuous hotspot problem can be viewed as a fixed-radius
 weighted circle placement problem. For point observations with non-negative
 values in a projected metric coordinate system, candidate centres formed by
@@ -302,6 +389,39 @@ Computing, 36(1–2), 1–16.
 <span class="r-out co"><span class="r-pr">#&gt;</span>            id      lon      lat amount_sum</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> continuous  1 6.558472 53.19492       1315</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> observed    1 6.556074 53.19490       1205</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Projected input and output, with the same optimisation geometry.</span></span></span>
+<span class="r-in"><span><span class="va">projected</span> <span class="op">&lt;-</span> <span class="fu"><a href="convert_crs_df.html">convert_crs_df</a></span><span class="op">(</span><span class="va">portfolio</span>, <span class="fl">4326</span>, <span class="fl">28992</span>,</span></span>
+<span class="r-in"><span>  x_from <span class="op">=</span> <span class="st">"lon"</span>, y_from <span class="op">=</span> <span class="st">"lat"</span>, x_to <span class="op">=</span> <span class="st">"x"</span>, y_to <span class="op">=</span> <span class="st">"y"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">projected_hotspot</span> <span class="op">&lt;-</span> <span class="fu">concentration_hotspot</span><span class="op">(</span><span class="va">projected</span>, <span class="st">"amount"</span>,</span></span>
+<span class="r-in"><span>  lon <span class="op">=</span> <span class="st">"x"</span>, lat <span class="op">=</span> <span class="st">"y"</span>, crs <span class="op">=</span> <span class="fl">28992</span>, progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">projected_hotspot</span><span class="op">$</span><span class="va">hotspots</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   id        x        y amount_sum</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1 233277.7 579333.1       1315</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A best-effort budget with a requested 1 percent maximum gap.</span></span></span>
+<span class="r-in"><span><span class="va">bounded</span> <span class="op">&lt;-</span> <span class="fu">concentration_hotspot</span><span class="op">(</span><span class="va">portfolio</span>, <span class="st">"amount"</span>, max_relative_gap <span class="op">=</span> <span class="fl">.01</span>,</span></span>
+<span class="r-in"><span>                                 time_limit <span class="op">=</span> <span class="fl">.2</span>, progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">bounded</span>, <span class="st">"optimization"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $upper_bound</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1315</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $relative_gap</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $termination</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "exact"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">points_sf</span> <span class="op">&lt;-</span> <span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">projected</span>, coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">28992</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">concentration_hotspot</span><span class="op">(</span><span class="va">points_sf</span>, <span class="st">"amount"</span>, progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">$</span><span class="va">hotspots</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Simple feature collection with 1 feature and 2 fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Geometry type: POINT</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Dimension:     XY</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Bounding box:  xmin: 233277.7 ymin: 579333.1 xmax: 233277.7 ymax: 579333.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Projected CRS: Amersfoort / RD New</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   id amount_sum                  geometry</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1       1315 POINT (233277.7 579333.1)</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

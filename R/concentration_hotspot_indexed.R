@@ -9,7 +9,8 @@ concentration_hotspot_indexed <- function(
     crs_metric = 3035,
     print_progress = TRUE,
     cell_size = radius,
-    candidate_rows = NULL
+    candidate_rows = NULL,
+    crs = 4326
 ) {
   value <- validate_hotspot_value(value)
   validate_indexed_hotspot_input(data, value, top_n, radius, lon, lat,
@@ -18,9 +19,7 @@ concentration_hotspot_indexed <- function(
   original <- data
   original$ix <- seq_len(nrow(original))
 
-  metric <- convert_crs_df(original, crs_from = 4326, crs_to = crs_metric,
-                           lon_from = lon, lat_from = lat,
-                           lon_to = "x", lat_to = "y")
+  metric <- hotspot_metric_coordinates(original, crs, crs_metric, lon, lat)
 
   remaining_metric <- metric
   candidate_metric <- if (is.null(candidate_rows)) {
@@ -51,11 +50,11 @@ concentration_hotspot_indexed <- function(
     center_ll <- convert_crs_df(
       data.frame(x = best$x, y = best$y),
       crs_from = crs_metric,
-      crs_to = 4326,
-      lon_from = "x",
-      lat_from = "y",
-      lon_to = lon,
-      lat_to = lat
+      crs_to = crs,
+      x_from = "x",
+      y_from = "y",
+      x_to = lon,
+      y_to = lat
     )
 
     selected <- indexed_points_in_radius_cpp(

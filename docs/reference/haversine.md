@@ -15,22 +15,34 @@ haversine(lat_from, lon_from, lat_to, lon_to, r = 6378137)
 - lat_from:
 
   Numeric. Latitude(s) of the starting point(s) in decimal degrees
-  (EPSG:4326).
+  (EPSG:4326). See
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for CRS conversion.
 
 - lon_from:
 
   Numeric. Longitude(s) of the starting point(s) in decimal degrees
-  (EPSG:4326).
+  (EPSG:4326). For points in another CRS, first transform their
+  coordinate data frame with
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md),
+  specifying the source CRS as `crs_from` and `crs_to = 4326`, then
+  extract the coordinate vectors.
 
 - lat_to:
 
   Numeric. Latitude(s) of the destination point(s) in decimal degrees
-  (EPSG:4326).
+  (EPSG:4326). See
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for CRS conversion.
 
 - lon_to:
 
   Numeric. Longitude(s) of the destination point(s) in decimal degrees
-  (EPSG:4326).
+  (EPSG:4326). For points in another CRS, first transform their
+  coordinate data frame with
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md),
+  specifying the source CRS as `crs_from` and `crs_to = 4326`, then
+  extract the coordinate vectors.
 
 - r:
 

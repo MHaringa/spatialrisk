@@ -10,10 +10,10 @@ metric_workflow_data <- function(x, y, amount) {
     metric,
     crs_from = 3035,
     crs_to = 4326,
-    lon_from = "x",
-    lat_from = "y",
-    lon_to = "lon",
-    lat_to = "lat"
+    x_from = "x",
+    y_from = "y",
+    x_to = "lon",
+    y_to = "lat"
   )
 }
 
@@ -96,10 +96,10 @@ test_that("full geometric search retains an observed-point optimum", {
     out$hotspots,
     crs_from = 4326,
     crs_to = 3035,
-    lon_from = "lon",
-    lat_from = "lat",
-    lon_to = "x",
-    lat_to = "y"
+    x_from = "lon",
+    y_from = "lat",
+    x_to = "x",
+    y_to = "y"
   )
 
   expect_equal(out$hotspots$amount_sum, 10)
@@ -121,19 +121,19 @@ test_that("full continuous search can improve on observed centres", {
     continuous$hotspots,
     crs_from = 4326,
     crs_to = 3035,
-    lon_from = "lon",
-    lat_from = "lat",
-    lon_to = "x",
-    lat_to = "y"
+    x_from = "lon",
+    y_from = "lat",
+    x_to = "x",
+    y_to = "y"
   )
   observed_xy <- convert_crs_df(
     data,
     crs_from = 4326,
     crs_to = 3035,
-    lon_from = "lon",
-    lat_from = "lat",
-    lon_to = "x",
-    lat_to = "y"
+    x_from = "lon",
+    y_from = "lat",
+    x_to = "x",
+    y_to = "y"
   )
   distances <- sqrt(
     (observed_xy$x - centre$x)^2 + (observed_xy$y - centre$y)^2

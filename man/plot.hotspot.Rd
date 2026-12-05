@@ -8,9 +8,13 @@
   x,
   type = c("concentration", "focal", "rasterized", "updated_focal"),
   color1 = NULL,
-  max.rad = 20,
+  max.rad = NULL,
   ...,
-  basemaps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "Esri.WorldImagery")
+  basemaps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "Esri.WorldImagery"),
+  point_size = 3.5,
+  point_alpha = 0.65,
+  size_by = c("rank", "constant", "value"),
+  highlight_top = 0
 )
 }
 \arguments{
@@ -22,19 +26,51 @@ contributing points and works for all hotspot search methods.
 diagnostic terra layers and are only available for terra-based results.}
 
 \item{color1}{Optional colour or colours for hotspot buffers and points. If
-\code{NULL}, colours are chosen with \code{grDevices::hcl.colors()}.}
+\code{NULL}, the sequential viridis palette is used, with hotspot rank 1
+darkest. The final 10 percent at the yellow end is omitted, so the
+lightest colour is yellow-green. Supplied colours are interpolated to
+the number of hotspots without truncation.}
 
-\item{max.rad}{Maximum point radius passed to \code{mapview::mapview()}.
-Default is \code{20}.}
+\item{max.rad}{Backward-compatible alias for \code{point_size}. Default is
+\code{NULL}. Do not supply conflicting values for both arguments.}
 
 \item{...}{Additional arguments passed to \code{mapview::mapview()} for the
 contributing point layer when \code{type = "concentration"}, or to the
-raster mapview call for diagnostic raster layers.}
+raster mapview call for diagnostic raster layers. For circular markers,
+\code{cex} and \code{lwd} override the base sizing and outline defaults;
+\code{alpha.regions} overrides ordinary-record opacity. A supplied
+\code{label} overrides the rank-and-value hover labels.
+A supplied \code{popup} overrides the
+default point popups; \code{popup = FALSE} disables point and hotspot
+popups.}
 
 \item{basemaps}{Character vector of basemap providers. The first provider
 is shown initially; the others are available in the layer control.
 Defaults to \code{"Esri.WorldGrayCanvas"}, \code{"OpenStreetMap"}, and
 \code{"Esri.WorldImagery"}. Applied to all map layers and plot types.}
+
+\item{point_size}{Maximum point radius in screen pixels. Default is
+\code{3.5}. Scaled radii range from half this value to this value;
+\code{size_by = "constant"} uses this radius for every point.}
+
+\item{point_alpha}{Point fill opacity between \code{0} and \code{1}.
+Default is \code{0.65} for ordinary records; highlighted records are
+fully opaque.}
+
+\item{size_by}{Point sizing rule. \code{"rank"} (default) scales by the
+descending rank of the individual value within each hotspot;
+\code{"constant"} uses a fixed radius; \code{"value"} scales by
+square-root-transformed non-negative values across all contributing
+records. Tied values have equal radii. Single-record or constant-value
+groups use \code{point_size}.}
+
+\item{highlight_top}{Highlighting rule. Default is \code{0} (no highlighting).
+Use \code{"auto"} to highlight a clearly separated upper group of individual
+values within each hotspot, provided it makes a substantial contribution
+to the total. Automatic highlighting may select no records.
+Alternatively, supply a non-negative integer: \code{1} for the largest
+or \code{3} for the three largest. Ties at a numeric cutoff
+are included.}
 }
 \value{
 A \code{mapview} object.
@@ -48,5 +84,37 @@ results, diagnostic raster layers can also be plotted.
 \details{
 The observed-points hotspot method does not create terra raster or
 focal objects. For observed-points results, use
-\code{type = "concentration"}.
+\code{type = "concentration"}. Ordinary point markers have no outline.
+Highlighted records use a contrasting double ring and are drawn on top of
+other records.
+Highlighting is assessed within each hotspot, not
+from the hotspot's rank in the portfolio.
+
+Automatic highlighting is a descriptive visual heuristic, not an outlier
+test. For each hotspot with non-negative, non-constant values, it finds the
+two-class natural-break partition minimising within-class squared deviations.
+The upper class is highlighted only if its mean is at least twice the lower
+mean, the difference in means is at least four pooled within-class standard
+deviations, and it accounts for at least 10 percent of the hotspot total.
+The pooled deviation is \code{sqrt(WSS / max(n - 2, 1))}. Equal values are
+never split between classes. If no upper class qualifies, no records are
+highlighted. Single-record, constant-value and signed-value hotspots are
+not automatically highlighted. The calculation is deterministic
+and does not change the hotspot result. Numeric \code{highlight_top} settings
+remain available when a fixed number of records is preferred.
+
+On \code{"OpenStreetMap"} and \code{"Esri.WorldImagery"}, ordinary markers
+gain a thin white outline; other basemaps restore their original style.
+The geographic hotspot circles always retain the search radius, regardless
+of the point sizing rule. Rank-based marker sizes compare positions within
+hotspots, not absolute values between hotspots. Hotspot popups show the
+total value, contributing-record count and radius. Point popups show the
+record value, its within-hotspot rank and the hotspot total. Original
+attributes remain available under expandable details; hover labels show
+both within-hotspot rank and individual value. Values use the units of the
+selected column, without assuming a currency. Plotting does not modify the
+hotspot result.
+Concentration plots use Leaflet rather than mapview's FlatGeobuf or WebGL
+backends so markers and popups share a compatible renderer.
+Existing mapview options are restored after constructing the plot.
 }

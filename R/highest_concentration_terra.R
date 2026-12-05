@@ -11,8 +11,10 @@
 #' \code{\link{optimize_hotspot}}.
 #'
 #' @param data A data.frame containing point-level exposures. Must include columns
-#'   for longitude and latitude in EPSG:4326 and the value of interest. The
-#'   coordinates are projected internally to `crs_metric`.
+#'   for two coordinates in \code{crs} and the value of interest. The
+#'   coordinates are projected internally to \code{crs_metric}.
+#'   Alternatively, supply an \code{sf} object with non-empty XY POINT geometry;
+#'   its coordinates and CRS are read from the geometry.
 #' @param value A string giving the name of the numeric column in \code{data} to
 #'   aggregate within each radius.
 #' @param radius Numeric. Radius of the circle in meters. This is typically the
@@ -41,13 +43,23 @@
 #'   refinement used by \code{method = "grid"}. Default is \code{1500}.
 #' @param top_n Deprecated. Use \code{n_hotspots} instead.
 #' @param grid_precision Deprecated. Use \code{grid_spacing} instead.
-#' @param lon A string giving the longitude column in \code{data}. Default is
+#' @param lon A string giving the first coordinate column in \code{data}
+#'   (longitude or projected x), interpreted in \code{crs}. Default is
 #'   \code{"lon"}.
-#' @param lat A string giving the latitude column in \code{data}. Default is
+#'   Ignored for \code{sf} input.
+#' @param lat A string giving the second coordinate column in \code{data}
+#'   (latitude or projected y), interpreted in \code{crs}. Default is
 #'   \code{"lat"}.
-#' @param crs_metric Numeric. EPSG code for a projected CRS with meter units,
+#'   Ignored for \code{sf} input.
+#' @param crs Input CRS as an EPSG code, character CRS definition, or
+#'   \code{sf::st_crs()} object. Default is \code{4326} (longitude/latitude in
+#'   decimal degrees) for plain data frames. \code{sf} input uses its stored CRS
+#'   automatically; an explicit conflicting CRS is an error. This describes
+#'   the input, not the metric calculation CRS.
+#' @param crs_metric Projected calculation CRS with meter units,
 #'   used for distances, buffers, raster cells, and pair-intersection
-#'   calculations. The default \code{3035} is ETRS89 / LAEA Europe and is a
+#'   calculations. If omitted, projected meter-based input uses its own CRS;
+#'   geographic input retains \code{3035} (ETRS89 / LAEA Europe), which is a
 #'   suitable default for Europe-wide applications. For other regions, choose a
 #'   metric CRS appropriate to the study area, for example a local UTM zone,
 #'   \code{5070} for the conterminous United States, or \code{3577} for
@@ -56,16 +68,53 @@
 #' @param progress Logical. Whether to print progress messages for the main
 #'   hotspot search steps. This is useful for larger portfolios and for
 #'   \code{n_hotspots > 1}. Default is \code{TRUE}.
+#' @param object_radius Disk radii in metres: one non-negative number, a vector
+#'   in input row order, or the name of a numeric input column. \code{NULL}
+#'   (default) or all zero preserves the original point search.
+#' @param max_relative_gap Optional maximum proportional underestimation of
+#'   the continuous optimum, from 0 to 1. For example, 0.01 allows stopping
+#'   when the verified gap is at most 1 percent. The default does not request
+#'   early stopping.
+#' @param time_limit Optional best-effort wall-clock budget in seconds (default
+#'   \code{Inf}). A finite budget includes preparation. Even a zero budget
+#'   completes a first feasible evaluation. Projection and indivisible search
+#'   steps can overrun the budget.
 #'
 #' @return An object of class \code{hotspot}. The main components are
 #'   \code{hotspots}, containing the selected centre coordinates and summed
-#'   values, and \code{contributing_points}, containing the points inside the
-#'   selected hotspot radii. The summed value column is named from \code{value};
+#'   values, and \code{contributing_points}, containing the contributing
+#'   records. The summed value column is named from \code{value};
 #'   for example, \code{value = "amount"} creates an \code{amount_sum} column.
 #'   In \code{contributing_points}, \code{data_row} gives the row number of the
 #'   contributing point in the original input data.
+#'   Centre coordinates are returned in the input \code{crs}, using the input
+#'   coordinate column names. Contributing-record coordinates are preserved
+#'   exactly. For non-EPSG:4326 input, the CRS is stored in the \code{crs}
+#'   attribute for plotting; its absence in existing objects means EPSG:4326.
+#'   \code{sf} input returns \code{sf} centre and contributing-point tables in
+#'   the original CRS, preserving contributing geometries and attributes.
 #'
-#' @details The default \code{method = "continuous"} first uses terra
+#' @details Projected input is processed directly in the calculation CRS,
+#'   without an intermediate longitude/latitude conversion. All radii and
+#'   distances remain in meters. Choose a projected CRS suitable for distance
+#'   calculations in the study area. Non-metre input requires an explicit
+#'   metre-based \code{crs_metric}. As before, geographic hotspot optimisation
+#'   uses projected Euclidean geometry, not a geodesic circle optimiser.
+#'   Reserved hotspot output names must not be input attributes; for \code{sf}
+#'   input this also applies to \code{id}, \code{ix}, and \code{distance_m}.
+#'
+#'   With positive object radii, a record contributes its full weight when
+#'   its disk intersects the closed accumulation disk, so its centre need
+#'   not lie inside the accumulation disk shown on the map. The search uses
+#'   the sum of the two radii as the inclusion distance and keeps the physical
+#'   accumulation radius unchanged. Geographic disk input requires an explicit
+#'   projected \code{crs_metric}; projected disk input supports linear units
+#'   convertible to metres. The \code{refinement_methods} attribute indicates
+#'   whether pair-intersection or grid refinement was used. For polygon
+#'   input, use \code{\link{polygon_to_disk}} as an explicit upper-bound
+#'   representation, then \code{\link{radius_sum}} to evaluate actual footprints.
+#'
+#'   The default \code{method = "continuous"} first uses terra
 #'   rasterisation and focal sums to identify candidate areas above an
 #'   automatically estimated lower bound. It then refines all retained areas
 #'   using observed local points and the circle centres implied by local point
@@ -75,10 +124,12 @@
 #'   than \code{max_refinement_points} local points are involved, it falls back
 #'   to the grid refinement used by \code{method = "grid"}. In that fallback
 #'   case, \code{grid_spacing} controls the local refinement grid; otherwise
-#'   the pair-intersection step does not use \code{grid_spacing}. The
-#'   focal window includes the radius plus a raster-cell diagonal. For
-#'   non-negative values this makes the focal sum an upper bound for exact
-#'   centres in that cell. A second screening bound sums only active points
+#'   the pair-intersection step does not use \code{grid_spacing}. With
+#'   non-negative values and automatic screening, the focal window includes
+#'   base cells whose closed rectangles are within the radius of the centre
+#'   cell, including numerical boundary tolerance. For disk objects the
+#'   window uses each class's largest effective inclusion radius.
+#'   A second screening bound sums only active points
 #'   within the radius of the centre-cell rectangle, including numerical
 #'   boundary tolerance. Feasible trial centres in the most promising surviving
 #'   cells can improve the lower bound before further pruning. With the default automatic lower bound, exact
@@ -108,9 +159,32 @@
 #' All three methods, including grid fallback, evaluate distances in
 #' \code{crs_metric} with the same closed-radius test and numerical boundary
 #' tolerance. Grid refinement restricts the searched centres, not the scoring
-#' portfolio. The continuous result's \code{refinement_methods} attribute
-#' identifies whether pair refinement or grid fallback was used. Floating-point
-#' safeguards do not constitute a formal numerical optimality certificate.
+#' portfolio. With automatic screening for non-negative weights, grid fallback
+#' retains a previously evaluated trial centre if it scores higher. The
+#' \code{refinement_methods} attribute identifies whether pair refinement or
+#' grid fallback was used. A grid result is a feasible score, not a certificate
+#' for the continuous optimum or an upper bound for polygonal accumulation.
+#' Floating-point safeguards do not constitute a formal numerical
+#' optimality certificate. The point scorer's squared-distance allowance
+#' is relative to the squared radius. Reconcile the reported value using the
+#' returned contributing rows. Re-evaluating the centre with
+#' \code{\link{radius_sum}} can use a different distance metric or boundary
+#' test even in the same CRS. These checks do not prove that the ordinary
+#' result is feasible under the exact projected closed-disk model.
+#'
+#' A positive \code{max_relative_gap} or finite \code{time_limit} opts one
+#' continuous or grid hotspot with non-negative weights into verified bounds.
+#' The reported accumulation is a conservative sum for the listed, verified
+#' contributors; numerically ambiguous boundary records can be omitted.
+#' Verification concerns the stored, projected metre coordinates and input
+#' weights, not projection error or the true location of an object. Read
+#' \code{attr(result, "optimization")} for \code{upper_bound},
+#' \code{relative_gap} (the difference divided by the upper bound) and
+#' \code{termination}. Missing bounds yield an unavailable gap. A search
+#' can stop with an unmet accuracy request. The grid and screening stages
+#' check the budget between batches; for a finite budget, the legacy
+#' continuous sweep is attempted only for small portfolios. A result from
+#' that sweep still needs independent verification.
 #'
 #' @details
 #' The underlying continuous hotspot problem can be viewed as a fixed-radius
@@ -169,6 +243,21 @@
 #'   observed = observed_hotspot$hotspots
 #' )
 #'
+#' # Projected input and output, with the same optimisation geometry.
+#' projected <- convert_crs_df(portfolio, 4326, 28992,
+#'   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
+#' projected_hotspot <- concentration_hotspot(projected, "amount",
+#'   lon = "x", lat = "y", crs = 28992, progress = FALSE)
+#' projected_hotspot$hotspots
+#'
+#' # A best-effort budget with a requested 1 percent maximum gap.
+#' bounded <- concentration_hotspot(portfolio, "amount", max_relative_gap = .01,
+#'                                  time_limit = .2, progress = FALSE)
+#' attr(bounded, "optimization")
+#'
+#' points_sf <- sf::st_as_sf(projected, coords = c("x", "y"), crs = 28992)
+#' concentration_hotspot(points_sf, "amount", progress = FALSE)$hotspots
+#'
 #' @author Martin Haringa
 #'
 #' @export
@@ -181,8 +270,12 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
                                   method = c("continuous", "observed",
                                              "grid"),
                                   top_n = lifecycle::deprecated(),
-                                  grid_precision = lifecycle::deprecated()) {
+                                  grid_precision = lifecycle::deprecated(),
+                                  crs = 4326, object_radius = NULL,
+                                  max_relative_gap = 0, time_limit = Inf) {
 
+  requested <- !missing(max_relative_gap) || !missing(time_limit)
+  if (requested) start <- proc.time()[["elapsed"]]
   method <- match.arg(method)
   args <- resolve_hotspot_deprecated_args(
     n_hotspots = n_hotspots,
@@ -196,11 +289,62 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
   n_hotspots <- args$n_hotspots
   grid_spacing <- args$grid_spacing
   value <- validate_hotspot_value(value)
+  if (inherits(data, "sf") &&
+      any(sf::st_geometry_type(data) %in% c("POLYGON", "MULTIPOLYGON"))) {
+    stop("Polygon optimisation is not supported. Use `polygon_to_disk()` explicitly, or evaluate the polygons with `radius_sum()`.",
+         call. = FALSE)
+  }
+  if (requested) {
+    controls <- hotspot_search_controls(max_relative_gap, time_limit)
+    if (controls$gap > 0 || is.finite(controls$seconds)) {
+      if (!is.numeric(n_hotspots) || !isTRUE(n_hotspots == 1) ||
+          !method %in% c("continuous", "grid"))
+        stop("Search controls require one hotspot and method = \"continuous\" or \"grid\".",
+             call. = FALSE)
+      check_hotspot_progress(progress)
+      hotspot_progress(progress, "Searching with verified optimality bounds.")
+      info <- get_coordinate_info(data, crs, lon, lat, !missing(crs))
+      sizes <- if (!is.null(object_radius)) object_radii(object_radius, data)
+      if (any(sizes > 0)) {
+        if (info$geographic && missing(crs_metric))
+          stop("For geographic disk input specify a suitable projected crs_metric.",
+               call. = FALSE)
+        working <- if (missing(crs_metric)) info$crs else resolve_input_crs(crs_metric)
+      } else {
+        working <- hotspot_working_crs(info, crs_metric, !missing(crs_metric))
+      }
+      legacy_args <- list(data = data, value = value, n_hotspots = n_hotspots,
+        radius = radius, cell_size = cell_size, grid_spacing = grid_spacing,
+        max_refinement_points = max_refinement_points, lon = lon, lat = lat,
+        method = method, progress = progress, object_radius = sizes)
+      if (!missing(crs)) legacy_args["crs"] <- list(crs)
+      if (!missing(crs_metric)) legacy_args["crs_metric"] <- list(crs_metric)
+      return(controlled_hotspot(info, working, value, radius, sizes,
+        cell_size, grid_spacing, max_refinement_points, method, controls, start,
+        function() do.call(concentration_hotspot, legacy_args)))
+    }
+  }
+  if (!is.null(object_radius)) {
+    object_radius <- object_radii(object_radius, data)
+    if (any(object_radius > 0)) {
+      info <- get_coordinate_info(data, crs, lon, lat, !missing(crs))
+      if (info$geographic && missing(crs_metric)) {
+        stop("For geographic disk input specify a suitable projected `crs_metric`, or project the input first.",
+             call. = FALSE)
+      }
+      working <- if (missing(crs_metric)) info$crs else resolve_input_crs(crs_metric, "crs_metric")
+      return(concentration_disk_hotspot(info, value, object_radius, n_hotspots,
+        radius, cell_size, grid_spacing, max_refinement_points, working, progress, method))
+    }
+  }
   # Keep the user-facing function as a thin wrapper so the paper workflow can
   # be inspected through the exported preparation, screening, and optimisation steps.
-  model <- prepare_spatialrisk(data = data, value = value, radius = radius,
-                               lon = lon, lat = lat, crs_metric = crs_metric,
-                               cell_size = cell_size)
+  prepare_args <- list(data = data, value = value, radius = radius,
+                        lon = lon, lat = lat, cell_size = cell_size)
+  if (!missing(crs)) prepare_args["crs"] <- list(crs)
+  if (!missing(crs_metric)) prepare_args["crs_metric"] <- list(crs_metric)
+  prepare_args$rectangle <- identical(method, "continuous")
+  model <- do.call(prepare_hotspot_workflow, prepare_args)
   model <- select_candidates(model, grid_spacing = grid_spacing,
                              max_refinement_points = max_refinement_points,
                              method = method, progress = progress)
@@ -209,7 +353,7 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
 
 concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
                                         grid_precision, lon, lat, crs_metric,
-                                        progress) {
+                                        progress, crs = 4326) {
 
   pts_lst <- vector("list", top_n)
   conc_lst <- vector("list", top_n)
@@ -219,7 +363,7 @@ concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
 
   data$ix <- seq_len(nrow(data))
   state <- initialise_terra_hotspot_state(data, value, radius, cell_size,
-                                          lon, lat, crs_metric)
+                                          lon, lat, crs_metric, crs)
 
   for (i in seq_len(top_n)){
     hotspot_progress(progress, "Hotspot ", i, " of ", top_n,
@@ -238,7 +382,8 @@ concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
       radius = radius,
       crs_metric = crs_metric,
       lon = lon,
-      lat = lat
+      lat = lat,
+      crs = crs
     )
 
     hc <- candidate$hotspot
@@ -273,7 +418,8 @@ concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
         refined_candidates = candidate$refined_candidates,
         threshold_cache = threshold_db,
         concentration_cache = conc_db,
-        radius = radius
+        radius = radius,
+        crs = crs
       )
       state <- update$state
       threshold_db <- update$threshold_cache
@@ -311,16 +457,16 @@ validate_terra_hotspot_input <- function(data, value, top_n, radius, cell_size,
 }
 
 initialise_terra_hotspot_state <- function(data, value, radius, cell_size,
-                                           lon, lat, crs_metric) {
-  metric_sf <- convert_crs_df(data, 4326, crs_metric, lon, lat, "x", "y")
-  terra_crs <- paste0("EPSG:", crs_metric)
+                                           lon, lat, crs_metric, crs = 4326,
+                                           rectangle = FALSE) {
+  metric_sf <- hotspot_metric_coordinates(data, crs, crs_metric, lon, lat)
+  terra_crs <- crs_definition(crs_metric)
   spatvctr <- terra::vect(metric_sf, geom = c("x", "y"), crs = terra_crs)
   raster <- hotspot_raster_template(spatvctr, cell_size, terra_crs, radius)
-  rasterized <- terra::rasterize(spatvctr, raster, field = value, fun = sum)
-  mw <- mw_create(raster, radius)
-  # The expanded focal sums are conservative cell-wise bounds used for
-  # screening; they are not reported as point-level radius sums.
-  focal <- terra::focal(rasterized, w = mw, fun = "sum", na.rm = TRUE)
+  rasterized <- terra::rasterize(spatvctr, raster, field = value, fun = sum,
+                                 wopt = list(datatype = "FLT8S"))
+  mw <- hotspot_point_window(raster, radius, rectangle)
+  focal <- hotspot_focal_sum(rasterized, mw)
   # Raster values no longer identify the source rows, so retain that mapping
   # once for the later geometric refinement.
   point_cells <- terra::cellFromXY(
@@ -333,6 +479,8 @@ initialise_terra_hotspot_state <- function(data, value, radius, cell_size,
     raster = raster,
     rasterized = rasterized,
     moving_window = mw,
+    rectangle = rectangle,
+    focal_roundoff = if (rectangle) hotspot_focal_roundoff(metric_sf[[value]], mw) else 0,
     focal = focal,
     point_cells = data.frame(ix = metric_sf$ix, cell = point_cells),
     points_by_cell = split(metric_sf$ix, as.character(point_cells)),
@@ -375,9 +523,10 @@ hotspot_raster_geometry <- function(raster) {
 refine_terra_hotspot_candidate <- function(focal, data, value, cell_size,
                                            grid_precision, threshold_cache,
                                            concentration_cache, radius,
-                                           crs_metric, lon, lat, metric = NULL) {
+                                           crs_metric, lon, lat, metric = NULL,
+                                           crs = 4326, incumbent = NULL) {
   if (is.null(metric)) {
-    metric <- convert_crs_df(data, 4326, crs_metric, lon, lat, "x", "y")
+    metric <- hotspot_metric_coordinates(data, crs, crs_metric, lon, lat)
   }
   top_focals <- top_n_focals(focal, n = 5)
   threshold_candidates <- metric_grid_candidates(
@@ -413,11 +562,19 @@ refine_terra_hotspot_candidate <- function(focal, data, value, cell_size,
     candidate_cells,
     concentration_cache
   )
+  if (!is.null(incumbent)) {
+    # A fallback must not discard a previously scored continuous trial centre.
+    best_trial <- if (lower_bound$concentration[1] > incumbent$concentration[1])
+      lower_bound else incumbent
+    if (!nrow(hotspot) || best_trial$concentration[1] > hotspot$concentration[1]) {
+      hotspot <- best_trial
+    }
+  }
   selected <- indexed_points_in_radius_cpp(
     hotspot$x[1], hotspot$y[1], metric$x, metric$y, metric[[value]],
     as.integer(metric$ix), radius, radius
   )
-  hotspot <- convert_crs_df(hotspot, crs_metric, 4326, "x", "y", lon, lat)
+  hotspot <- convert_crs_df(hotspot, crs_metric, crs, "x", "y", lon, lat)
 
   list(
     hotspot = hotspot,
@@ -449,12 +606,12 @@ hotspot_contributing_points <- function(data, hotspot, radius, lon, lat) {
 update_terra_hotspot_state <- function(state, selected_points, value, lon, lat,
                                        crs_metric, threshold_candidates,
                                        refined_candidates, threshold_cache,
-                                       concentration_cache, radius) {
+                                       concentration_cache, radius, crs = 4326) {
   state$spatvctr <- state$spatvctr[
     !state$spatvctr$ix %in% selected_points$ix,
   ]
   affected_cells <- map_points_to_cells(selected_points, state$focal, lon, lat,
-                                        4326, crs_metric, r = radius)
+                                        crs, crs_metric, r = radius)
   threshold_cache <- update_hotspot_cache(threshold_candidates,
                                           threshold_cache,
                                           affected_cells)
@@ -462,7 +619,7 @@ update_terra_hotspot_state <- function(state, selected_points, value, lon, lat,
                                               concentration_cache,
                                               affected_cells)
 
-  cells <- map_points_to_cells(selected_points, state$focal, lon, lat, 4326,
+  cells <- map_points_to_cells(selected_points, state$focal, lon, lat, crs,
                                crs_metric)
   extent <- terra::ext(state$raster, cells)
   state$rasterized <- update_rasterize(state$rasterized, extent,
@@ -522,31 +679,100 @@ new_hotspot_object <- function(hotspots, contributing_points, radius,
 #'   \code{"focal"}, \code{"rasterized"}, and \code{"updated_focal"} are
 #'   diagnostic terra layers and are only available for terra-based results.
 #' @param color1 Optional colour or colours for hotspot buffers and points. If
-#'   \code{NULL}, colours are chosen with \code{grDevices::hcl.colors()}.
-#' @param max.rad Maximum point radius passed to \code{mapview::mapview()}.
-#'   Default is \code{20}.
+#'   \code{NULL}, the sequential viridis palette is used, with hotspot rank 1
+#'   darkest. The final 10 percent at the yellow end is omitted, so the
+#'   lightest colour is yellow-green. Supplied colours are interpolated to
+#'   the number of hotspots without truncation.
+#' @param max.rad Backward-compatible alias for \code{point_size}. Default is
+#'   \code{NULL}. Do not supply conflicting values for both arguments.
 #' @param basemaps Character vector of basemap providers. The first provider
 #'   is shown initially; the others are available in the layer control.
 #'   Defaults to \code{"Esri.WorldGrayCanvas"}, \code{"OpenStreetMap"}, and
 #'   \code{"Esri.WorldImagery"}. Applied to all map layers and plot types.
+#' @param point_size Maximum point radius in screen pixels. Default is
+#'   \code{3.5}. Scaled radii range from half this value to this value;
+#'   \code{size_by = "constant"} uses this radius for every point.
+#' @param point_alpha Point fill opacity between \code{0} and \code{1}.
+#'   Default is \code{0.65} for ordinary records; highlighted records are
+#'   fully opaque.
+#' @param size_by Point sizing rule. \code{"rank"} (default) scales by the
+#'   descending rank of the individual value within each hotspot;
+#'   \code{"constant"} uses a fixed radius; \code{"value"} scales by
+#'   square-root-transformed non-negative values across all contributing
+#'   records. Tied values have equal radii. Single-record or constant-value
+#'   groups use \code{point_size}.
+#' @param highlight_top Highlighting rule. Default is \code{0} (no highlighting).
+#'   Use \code{"auto"} to highlight a clearly separated upper group of individual
+#'   values within each hotspot, provided it makes a substantial contribution
+#'   to the total. Automatic highlighting may select no records.
+#'   Alternatively, supply a non-negative integer: \code{1} for the largest
+#'   or \code{3} for the three largest. Ties at a numeric cutoff
+#'   are included.
 #' @param ... Additional arguments passed to \code{mapview::mapview()} for the
 #'   contributing point layer when \code{type = "concentration"}, or to the
-#'   raster mapview call for diagnostic raster layers.
+#'   raster mapview call for diagnostic raster layers. For circular markers,
+#'   \code{cex} and \code{lwd} override the base sizing and outline defaults;
+#'   \code{alpha.regions} overrides ordinary-record opacity. A supplied
+#'   \code{label} overrides the rank-and-value hover labels.
+#'   A supplied \code{popup} overrides the
+#'   default point popups; \code{popup = FALSE} disables point and hotspot
+#'   popups.
 #'
 #' @return A \code{mapview} object.
 #'
 #' @details The observed-points hotspot method does not create terra raster or
 #' focal objects. For observed-points results, use
-#' \code{type = "concentration"}.
+#' \code{type = "concentration"}. Ordinary point markers have no outline.
+#' Highlighted records use a contrasting double ring and are drawn on top of
+#' other records.
+#' Highlighting is assessed within each hotspot, not
+#' from the hotspot's rank in the portfolio.
+#'
+#' Automatic highlighting is a descriptive visual heuristic, not an outlier
+#' test. For each hotspot with non-negative, non-constant values, it finds the
+#' two-class natural-break partition minimising within-class squared deviations.
+#' The upper class is highlighted only if its mean is at least twice the lower
+#' mean, the difference in means is at least four pooled within-class standard
+#' deviations, and it accounts for at least 10 percent of the hotspot total.
+#' The pooled deviation is \code{sqrt(WSS / max(n - 2, 1))}. Equal values are
+#' never split between classes. If no upper class qualifies, no records are
+#' highlighted. Single-record, constant-value and signed-value hotspots are
+#' not automatically highlighted. The calculation is deterministic
+#' and does not change the hotspot result. Numeric \code{highlight_top} settings
+#' remain available when a fixed number of records is preferred.
+#'
+#' On \code{"OpenStreetMap"} and \code{"Esri.WorldImagery"}, ordinary markers
+#' gain a thin white outline; other basemaps restore their original style.
+#' The geographic hotspot circles always retain the search radius, regardless
+#' of the point sizing rule. Rank-based marker sizes compare positions within
+#' hotspots, not absolute values between hotspots. Hotspot popups show the
+#' total value, contributing-record count and radius. Point popups show the
+#' record value, its within-hotspot rank and the hotspot total. Original
+#' attributes remain available under expandable details; hover labels show
+#' both within-hotspot rank and individual value. Values use the units of the
+#' selected column, without assuming a currency. Plotting does not modify the
+#' hotspot result.
+#' Concentration plots use Leaflet rather than mapview's FlatGeobuf or WebGL
+#' backends so markers and popups share a compatible renderer.
+#' Existing mapview options are restored after constructing the plot.
 #'
 #' @method plot hotspot
 #' @export
 plot.hotspot <- function(x, type = c("concentration", "focal",
                                      "rasterized", "updated_focal"),
-                         color1 = NULL, max.rad = 20, ...,
+                         color1 = NULL, max.rad = NULL, ...,
                          basemaps = c("Esri.WorldGrayCanvas", "OpenStreetMap",
-                                      "Esri.WorldImagery")) {
+                                      "Esri.WorldImagery"),
+                         point_size = 3.5, point_alpha = 0.65,
+                         size_by = c("rank", "constant", "value"),
+                         highlight_top = 0) {
   type <- match.arg(type)
+  size_by <- match.arg(size_by)
+  check_hotspot_highlight_top(highlight_top)
+  if ("house_icons" %in% names(list(...))) {
+    stop("`house_icons` is no longer supported; records use circular markers.",
+         call. = FALSE)
+  }
   rasterized <- attr(x, "rasterized")
   focal <- attr(x, "focal")
   threshold <- attr(x, "threshold")
@@ -555,6 +781,8 @@ plot.hotspot <- function(x, type = c("concentration", "focal",
   lon <- attr(x, "lon")
   lat <- attr(x, "lat")
   crs_metric <- attr(x, "crs_metric")
+  input_crs <- attr(x, "crs", exact = TRUE)
+  if (is.null(input_crs)) input_crs <- 4326
   hotspots <- hotspot_centres(x)
   contributing_points <- hotspot_points(x)
 
@@ -567,7 +795,19 @@ plot.hotspot <- function(x, type = c("concentration", "focal",
   if (type == "updated_focal") {
     check_hotspot_raster_layer(focal, "updated_focal")
   }
-  check_hotspot_plot_radius(max.rad, "`max.rad`")
+  check_hotspot_plot_radius(point_size, "`point_size`")
+  if (!is.null(max.rad)) {
+    check_hotspot_plot_radius(max.rad, "`max.rad`")
+    if (!missing(point_size) && point_size != max.rad) {
+      stop("Supply only one of `point_size` and `max.rad`, or use equal values.",
+           call. = FALSE)
+    }
+    point_size <- max.rad
+  }
+  if (!is.numeric(point_alpha) || length(point_alpha) != 1L ||
+      !is.finite(point_alpha) || point_alpha < 0 || point_alpha > 1) {
+    stop("`point_alpha` must be a single number between 0 and 1.", call. = FALSE)
+  }
 
   if (!requireNamespace("mapview", quietly = TRUE)) {
     stop("mapview is needed for this function to work. Install it via ",
@@ -575,49 +815,74 @@ plot.hotspot <- function(x, type = c("concentration", "focal",
   }
 
   if (type == "concentration") {
+    disks <- !is.null(attr(x, "object_radius_column"))
     check_hotspot_plot_data(hotspots, contributing_points, value, lon, lat,
-                            radius, crs_metric)
+                            radius, crs_metric, disks)
 
-    cw <- convert_df_to_sf(hotspots, lon, lat, 4326, crs_metric)
-    mpv <- convert_df_to_sf(contributing_points, lon, lat, 4326, crs_metric)
-    mpv$.plot_value <- hotspot_plot_size(contributing_points[[value]])
-    cw_buffer <- sf::st_buffer(cw, dist = radius, nQuadSegs = 50)
+    cw <- convert_df_to_sf(hotspots, lon, lat, input_crs, crs_metric)
+    mpv <- convert_df_to_sf(contributing_points, lon, lat, input_crs, crs_metric)
+    point_style <- hotspot_plot_size(contributing_points[[value]],
+      contributing_points$id, point_size, size_by)
+    highlighted <- hotspot_plot_highlights(contributing_points[[value]],
+      contributing_points$id, highlight_top, point_style$rank)
+    rank_name <- "within_hotspot_rank"
+    while (rank_name %in% names(mpv)) rank_name <- paste0(".", rank_name)
+    mpv[[rank_name]] <- point_style$rank
+    # Draw the largest markers last so high-value records remain visible.
+    point_order <- order(point_style$radius)
+    mpv <- mpv[point_order, ]
+    buffer_distance <- if (disks) radius / metres_in_planar_crs(crs_metric) else radius
+    cw_buffer <- sf::st_buffer(cw, dist = buffer_distance, nQuadSegs = 50)
     cw_buffer$id <- as.factor(cw_buffer$id)
-    mpv$id <- as.factor(mpv$id)
+    mpv$id <- factor(mpv$id, levels = levels(cw_buffer$id))
     legend <- nrow(cw_buffer) > 1
 
     if (is.null(color1)) {
-      color1 <- grDevices::hcl.colors(max(1L, nrow(cw_buffer)),
-                                      palette = "viridis")
+      color1 <- hotspot_plot_colors(nlevels(cw_buffer$id))
+    } else {
+      color1 <- grDevices::colorRampPalette(color1)(nlevels(cw_buffer$id))
     }
 
     point_args <- c(
       list(x = mpv,
-           cex = ".plot_value",
-           min.rad = 5,
-           max.rad = max.rad,
            zcol = "id",
            layer.name = "Contributing points",
            map.types = basemaps,
            legend = FALSE),
       list(...)
     )
-    if (!legend) {
-      point_args$col.region <- color1[1]
+    style_args <- list(cex = point_style$radius[point_order],
+                       min.rad = point_size / 2, max.rad = point_size,
+                       alpha.regions = point_alpha, lwd = 0,
+                       label = hotspot_point_labels(contributing_points, value,
+                         point_style$rank)[point_order])
+    for (name in setdiff(names(style_args), names(point_args))) {
+      point_args[[name]] <- style_args[[name]]
+    }
+    if (!"popup" %in% names(point_args)) {
+      point_args$popup <- hotspot_point_popups(contributing_points,
+        hotspots, value, point_style$rank)[point_order]
+    }
+    if (!any(c("col.regions", "col.region") %in% names(point_args))) {
+      point_args$col.regions <- color1[as.integer(mpv$id)]
     }
 
     buffer_args <- list(x = cw_buffer,
                         zcol = "id",
-                        alpha.regions = .1,
-                        layer.name = "Hotspot radius",
+                        color = color1[as.integer(cw_buffer$id)],
+                        col.regions = color1[as.integer(cw_buffer$id)],
+                        lwd = 1,
+                        alpha.regions = .05,
+                        label = paste0("Hotspot rank: ", cw_buffer$id),
+                        popup = if (identical(point_args$popup, FALSE)) FALSE else
+                          hotspot_circle_popups(hotspots, contributing_points,
+                            value, radius),
+                        layer.name = "Hotspot rank",
                         map.types = basemaps,
                         legend = legend)
-    if (!legend) {
-      buffer_args$col.region <- color1[1]
-    }
-
-    ut <- do.call(mapview::mapview, point_args) +
-      do.call(mapview::mapview, buffer_args)
+    ut <- spatialrisk_leaflet_map(point_args, buffer_args)
+    ut <- style_spatialrisk_map(ut, basemaps,
+      highlighted = highlighted[point_order])
   }
 
   if (type == "focal") {
@@ -649,6 +914,24 @@ print.hotspot <- function(x, ...) {
   cat("Radius:", attr(x, "radius"), "meters\n")
   cat("Value:", attr(x, "value"), "\n\n")
   print(hotspots, ...)
+  result <- attr(x, "optimization")
+  if (!is.null(result)) {
+    gap <- result$relative_gap
+    if (!is.na(gap) && gap == 0) {
+      cat("Optimization: Exact objective value\n")
+    } else {
+      cat("Optimization: Approximate\n")
+      if (is.na(gap)) {
+        cat("Maximum relative gap: Unavailable\n")
+      } else {
+        cat("Upper bound:", format(result$upper_bound, digits = 17), "\n")
+        cat("Maximum relative gap:",
+            paste0(sprintf("%.2f", hotspot_verified_percent_cpp(gap)), "%"), "\n")
+      }
+      if (result$termination == "time") cat("Time limit reached before the requested accuracy.\n")
+      if (result$termination == "search_limit") cat("Requested accuracy was not reached.\n")
+    }
+  }
   invisible(x)
 }
 
@@ -675,6 +958,10 @@ check_hotspot_columns <- function(data, value, lon, lat) {
   }
 
   required <- c(lon, lat, value)
+  if (value %in% setdiff(c("x", "y"), c(lon, lat))) {
+    stop("The value column conflicts with internal coordinate names 'x'/'y'. Rename the value column before hotspot optimisation.",
+         call. = FALSE)
+  }
   if (!all(required %in% names(data))) {
     missing <- setdiff(required, names(data))
     stop("Column", if (length(missing) > 1L) "s " else " ",
@@ -706,18 +993,11 @@ check_hotspot_columns <- function(data, value, lon, lat) {
 }
 
 check_hotspot_crs_metric <- function(crs_metric) {
-  if (!is.numeric(crs_metric) || length(crs_metric) != 1L ||
-      is.na(crs_metric) || !is.finite(crs_metric)) {
-    stop("`crs_metric` must be a single finite EPSG code.", call. = FALSE)
-  }
-
-  crs <- tryCatch(sf::st_crs(crs_metric), error = function(e) NA)
-  if (is.na(crs)) {
-    stop("`crs_metric` must be a valid EPSG code.", call. = FALSE)
-  }
+  crs <- resolve_input_crs(crs_metric, "crs_metric")
 
   units_gdal <- crs$units_gdal
-  if (is.null(units_gdal) || is.na(units_gdal) ||
+  if (!grepl("PROJCRS\\[|PROJCS\\[", crs$wkt) ||
+      is.null(units_gdal) || is.na(units_gdal) ||
       !tolower(units_gdal) %in% c("metre", "meter", "metres", "meters")) {
     stop("`crs_metric` must use meter units. Choose a projected metric CRS, ",
          "not longitude/latitude coordinates.", call. = FALSE)
@@ -780,7 +1060,7 @@ check_hotspot_output_name_conflicts <- function(data, output_col) {
 }
 
 check_hotspot_plot_data <- function(hotspots, contributing_points, value, lon,
-                                    lat, radius, crs_metric) {
+                                    lat, radius, crs_metric, disks = FALSE) {
   if (!is.data.frame(hotspots) || nrow(hotspots) == 0L) {
     stop("`x` does not contain hotspot centres to plot.", call. = FALSE)
   }
@@ -792,6 +1072,8 @@ check_hotspot_plot_data <- function(hotspots, contributing_points, value, lon,
   output_col <- hotspot_sum_column(value)
   required_hotspots <- c(lon, lat, output_col, "id")
   required_points <- c(lon, lat, value, output_col, "id")
+  if (inherits(hotspots, "sf")) required_hotspots <- c(output_col, "id")
+  if (inherits(contributing_points, "sf")) required_points <- c(value, output_col, "id")
   if (!all(required_hotspots %in% names(hotspots))) {
     stop("`x` has incomplete hotspot centre data.", call. = FALSE)
   }
@@ -802,7 +1084,7 @@ check_hotspot_plot_data <- function(hotspots, contributing_points, value, lon,
       radius <= 0) {
     stop("`x` has an invalid hotspot radius.", call. = FALSE)
   }
-  check_hotspot_crs_metric(crs_metric)
+  if (disks) metres_in_planar_crs(crs_metric) else check_hotspot_crs_metric(crs_metric)
   invisible(NULL)
 }
 
@@ -816,27 +1098,39 @@ check_hotspot_raster_layer <- function(layer, type) {
 }
 
 check_hotspot_plot_radius <- function(x, name) {
-  if (!is.numeric(x) || length(x) != 1L || is.na(x) || x <= 0) {
-    stop(name, " must be a single positive numeric value.", call. = FALSE)
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x <= 0) {
+    stop(name, " must be a single positive finite numeric value.", call. = FALSE)
   }
   invisible(NULL)
 }
 
-hotspot_plot_size <- function(value) {
+hotspot_plot_colors <- function(n) {
+  colors <- grDevices::hcl.colors(1001, palette = "viridis")
+  colors[round(seq(1, 901, length.out = n))]
+}
+
+hotspot_plot_size <- function(value, id, point_size, size_by) {
   if (!is.numeric(value)) {
     stop("The hotspot value column must be numeric to scale point sizes.",
          call. = FALSE)
   }
-  if (anyNA(value)) {
-    stop("The hotspot value column must not contain missing values.",
+  if (any(!is.finite(value))) {
+    stop("The hotspot value column must contain finite values.",
          call. = FALSE)
   }
-
-  value <- pmax(value, 0)
-  if (all(value == 0)) {
-    return(rep(1, length(value)))
+  if (length(id) != length(value) || anyNA(id)) {
+    stop("Hotspot IDs must identify every contributing point.", call. = FALSE)
   }
-  sqrt(value)
+  ranks <- stats::ave(value, id, FUN = function(x) rank(-x, ties.method = "min"))
+  scale <- function(x) {
+    if (min(x) == max(x)) return(rep(1, length(x)))
+    (x - min(x)) / (max(x) - min(x))
+  }
+  scaled <- switch(size_by,
+    rank = stats::ave(ranks, id, FUN = function(x) scale(-x)),
+    constant = rep(1, length(value)),
+    value = scale(sqrt(pmax(value, 0))))
+  list(rank = ranks, radius = point_size * (0.5 + 0.5 * scaled))
 }
 
 validate_hotspot_value <- function(value) {

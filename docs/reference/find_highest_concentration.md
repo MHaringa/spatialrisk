@@ -48,11 +48,17 @@ find_highest_concentration(
 
 - lon:
 
-  Deprecated wrapper argument.
+  Deprecated wrapper argument. Longitude column in decimal degrees
+  (EPSG:4326). For data in another CRS, first use
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  with the source CRS as `crs_from` and `crs_to = 4326`.
 
 - lat:
 
-  Deprecated wrapper argument.
+  Deprecated wrapper argument. Latitude column in decimal degrees
+  (EPSG:4326). See
+  [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
+  for CRS conversion.
 
 - crs_metric:
 

@@ -32,7 +32,7 @@
     <div class="section level2">
       <h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a></h2>
 
-      <div class="section-desc"><p><code>spatialrisk</code> is organised around fixed-radius aggregation, hotspot detection, polygon-based spatial reporting, and supporting spatial data. Most users can start with the core functions below, while lower-level workflow functions are available for more advanced use.</p></div>
+      <div class="section-desc"><p><code>spatialrisk</code> is organised around fixed-radius aggregation, hotspot detection, exposure preparation, hazard extraction, vulnerability modelling, polygon-based spatial reporting, and supporting spatial data. Most users can start with the core functions below, while lower-level workflow functions are available for more advanced use.</p></div>
 
       <dl></dl></div><div class="section level2">
       <h2 id="core-functions">Core functions<a class="anchor" aria-label="anchor" href="#core-functions"></a></h2>
@@ -72,9 +72,113 @@
         </dt>
         <dd>Summarise point exposures by reporting polygon</dd>
       </dl></div><div class="section level2">
+      <h2 id="exposure">Exposure<a class="anchor" aria-label="anchor" href="#exposure"></a></h2>
+
+      <div class="section-desc"><p>Prepare and assess point exposures, and assign geographical risk zones.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="prepare_exposure.html">prepare_exposure()</a></code>
+
+        </dt>
+        <dd>Prepare point exposure data</dd>
+
+        <dt>
+
+          <code><a href="check_exposure.html">check_exposure()</a></code>
+
+        </dt>
+        <dd>Assess exposure data quality</dd>
+
+        <dt>
+
+          <code><a href="add_risk_zone.html">add_risk_zone()</a></code>
+
+        </dt>
+        <dd>Assign exposure locations to risk zones</dd>
+      </dl></div><div class="section level2">
+      <h2 id="hazard">Hazard<a class="anchor" aria-label="anchor" href="#hazard"></a></h2>
+
+      <div class="section-desc"><p>Describe raster hazards and extract intensity at exposure locations.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="hazard_layer.html">hazard_layer()</a></code> <code><a href="hazard_layer.html">print(<i>&lt;spatialrisk_hazard&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Construct a hazard layer with metadata</dd>
+
+        <dt>
+
+          <code><a href="read_hazard.html">read_hazard()</a></code>
+
+        </dt>
+        <dd>Read a raster hazard layer</dd>
+
+        <dt>
+
+          <code><a href="add_hazard_intensity.html">add_hazard_intensity()</a></code>
+
+        </dt>
+        <dd>Add hazard intensity at exposure locations</dd>
+      </dl></div><div class="section level2">
+      <h2 id="vulnerability-and-damage-modelling">Vulnerability and damage modelling<a class="anchor" aria-label="anchor" href="#vulnerability-and-damage-modelling"></a></h2>
+
+      <div class="section-desc"><p>Define damage curves, adjust vulnerability assumptions and calculate conditional scenario losses.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="damage_curve.html">damage_curve()</a></code> <code><a href="damage_curve.html">as.data.frame(<i>&lt;damage_curve&gt;</i>)</a></code> <code><a href="damage_curve.html">summary(<i>&lt;damage_curve&gt;</i>)</a></code> <code><a href="damage_curve.html">print(<i>&lt;damage_curve&gt;</i>)</a></code> <code><a href="damage_curve.html">plot(<i>&lt;damage_curve&gt;</i>)</a></code> <code><a href="damage_curve.html">lines(<i>&lt;damage_curve&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Construct a piecewise-linear damage curve</dd>
+
+        <dt>
+
+          <code><a href="predict_damage_ratio.html">predict_damage_ratio()</a></code>
+
+        </dt>
+        <dd>Predict expected damage ratios</dd>
+
+        <dt>
+
+          <code><a href="shift_damage_curve.html">shift_damage_curve()</a></code> <code><a href="shift_damage_curve.html">scale_damage_curve()</a></code> <code><a href="shift_damage_curve.html">restrict_damage_curve()</a></code>
+
+        </dt>
+        <dd>Shift, scale or restrict a damage curve</dd>
+
+        <dt>
+
+          <code><a href="add_damage_ratio.html">add_damage_ratio()</a></code>
+
+        </dt>
+        <dd>Add expected damage ratios to exposure records</dd>
+
+        <dt>
+
+          <code><a href="add_scenario_loss.html">add_scenario_loss()</a></code>
+
+        </dt>
+        <dd>Add conditional expected scenario loss</dd>
+      </dl></div><div class="section level2">
       <h2 id="fixed-radius-aggregation">Fixed-radius aggregation<a class="anchor" aria-label="anchor" href="#fixed-radius-aggregation"></a></h2>
 
-      <div class="section-desc"><p>Evaluate point-level values and observations within a fixed radius.</p></div>
+      <div class="section-desc"><p>Evaluate point, disk and polygon objects within a fixed radius and construct enclosing disks for polygonal objects.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -94,6 +198,13 @@
 
         </dt>
         <dd>Sum values within a radius around target coordinates</dd>
+
+        <dt>
+
+          <code><a href="polygon_to_disk.html">polygon_to_disk()</a></code>
+
+        </dt>
+        <dd>Convert polygons and multipolygons to minimum enclosing disks</dd>
       </dl></div><div class="section level2">
       <h2 id="concentration-and-hotspot-detection">Concentration and hotspot detection<a class="anchor" aria-label="anchor" href="#concentration-and-hotspot-detection"></a></h2>
 
@@ -273,7 +384,7 @@
       </dl></div><div class="section level2">
       <h2 id="spatial-utilities">Spatial utilities<a class="anchor" aria-label="anchor" href="#spatial-utilities"></a></h2>
 
-      <div class="section-desc"><p>General coordinate conversion, distance, and simple spatial display helpers.</p></div>
+      <div class="section-desc"><p>General coordinate transformation, distance, and simple spatial display helpers.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -292,7 +403,7 @@
           <code><a href="convert_crs_df.html">convert_crs_df()</a></code>
 
         </dt>
-        <dd>Convert Coordinate Reference System (CRS)</dd>
+        <dd>Transform Coordinates Between Coordinate Reference Systems (CRS)</dd>
       </dl></div><div class="section level2">
       <h2 id="deprecated">Deprecated<a class="anchor" aria-label="anchor" href="#deprecated"></a></h2>
 

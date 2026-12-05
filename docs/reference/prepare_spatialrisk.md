@@ -17,7 +17,8 @@ prepare_spatialrisk(
   cell_size = 100,
   lon = "lon",
   lat = "lat",
-  crs_metric = 3035
+  crs_metric = 3035,
+  crs = 4326
 )
 
 select_candidates(
@@ -50,9 +51,10 @@ plot(
 
 - data:
 
-  A data.frame containing point-level exposures. Must include longitude
-  and latitude in EPSG:4326 and the value of interest. Coordinates are
-  projected internally to \`crs_metric\`.
+  A data.frame containing point-level exposures. Must include two
+  coordinate columns in `crs` and the value of interest. Coordinates are
+  projected internally to `crs_metric`. `sf` objects with non-empty XY
+  POINT geometries are also accepted.
 
 - value:
 
@@ -70,16 +72,31 @@ plot(
 
 - lon:
 
-  A string giving the longitude column in \`data\`.
+  A string giving the first coordinate column in `data` (longitude or
+  projected x), interpreted in `crs`. Ignored for `sf` input.
 
 - lat:
 
-  A string giving the latitude column in \`data\`.
+  A string giving the second coordinate column in `data` (latitude or
+  projected y), interpreted in `crs`. Ignored for `sf` input.
 
 - crs_metric:
 
-  Numeric. EPSG code for a projected CRS with meter units. The default
-  \`3035\` is ETRS89 / LAEA Europe.
+  Projected calculation CRS with meter units, as an EPSG code, character
+  definition, or
+  [`sf::st_crs()`](https://r-spatial.github.io/sf/reference/st_crs.html)
+  object. If omitted, projected metre-based input uses its own CRS,
+  while geographic input retains `3035` (ETRS89 / LAEA Europe).
+  Non-metre input requires an explicit metre-based calculation CRS
+  appropriate for the study area.
+
+- crs:
+
+  Input CRS as an EPSG code, character CRS definition, or
+  [`sf::st_crs()`](https://r-spatial.github.io/sf/reference/st_crs.html)
+  object. Default is `4326` for plain data frames. `sf` input uses its
+  stored CRS automatically; an explicit conflicting CRS is an error.
+  This is separate from `crs_metric`.
 
 - x:
 
@@ -151,6 +168,18 @@ plot(
 of class \`spatialrisk_hotspot_workflow\`. \`optimize_hotspot()\`
 returns the same \`hotspot\` object structure as
 [`concentration_hotspot`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md).
+Original record coordinates in `data` are retained in the input CRS;
+`metric` and geometric candidates use `crs_metric`. Projected input is
+processed directly without an intermediate EPSG:4326 conversion.
+Optimised centres are returned in the input CRS, and contributing-record
+coordinates are preserved exactly. `sf` input is retained in
+`spatial_input` and produces `sf` result tables in its original CRS. The
+input CRS is stored in `params$crs`; prepared objects created before
+this argument was introduced are interpreted as EPSG:4326. Radii and
+distances remain in meters; use a projection suitable for local distance
+calculations. The same reserved attribute names as
+[`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md)
+apply.
 
 ## Details
 
@@ -181,23 +210,23 @@ within the radius, allowing for the scoring tolerance. It does not count
 the entire value of an extra raster cell. The five highest surviving
 point bounds also seed feasible trial centres; only their actual
 portfolio sums can raise the lower bound. Cells with a point bound
-strictly below that lower bound are removed. The focal window includes
-the requested radius plus a raster-cell diagonal. With non-negative
-values, its sum is therefore an upper bound for every exact centre
-located in that focal cell. Under the default automatic threshold,
-observed and pair-intersection centres are mapped back to the raster and
-exact evaluation is restricted to centres that lie in a selected cell.
-For a point pair, its two possible circle centres are screened
-separately. For a single hotspot, a streaming Rcpp angular sweep
-maintains conservative interval totals over all active neighbours,
-including distance slack. Competitive candidates are confirmed with the
-projected radius scorer; this avoids materialising and separately
-querying every centre. With complete pair-intersection refinement and
-exact scoring, and provided no grid fallback occurs, this removes no
-cell that can contain a strictly improving centre and therefore
-preserves a global optimum of the single-disk problem. The guarantee
-does not apply to a user-supplied threshold, negative values, or grid
-fallback.
+strictly below that lower bound are removed. For automatic continuous
+search with non-negative values, the focal window uses the minimum
+distance between closed cell rectangles. It sums base cells within the
+radius of the centre cell, giving an upper bound for any centre in that
+cell. Under the default automatic threshold, observed and
+pair-intersection centres are mapped back to the raster and exact
+evaluation is restricted to centres that lie in a selected cell. For a
+point pair, its two possible circle centres are screened separately. For
+a single hotspot, a streaming Rcpp angular sweep maintains conservative
+interval totals over all active neighbours, including distance slack.
+Competitive candidates are confirmed with the projected radius scorer;
+this avoids materialising and separately querying every centre. With
+complete pair-intersection refinement and exact scoring, and provided no
+grid fallback occurs, this removes no cell that can contain a strictly
+improving centre and therefore preserves a global optimum of the
+single-disk problem. The guarantee does not apply to a user-supplied
+threshold, negative values, or grid fallback.
 
 Candidate screening never defines the evaluation portfolio. Every
 retained centre is scored against all records in the complete active

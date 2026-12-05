@@ -36,9 +36,12 @@ selected for refinement in the current iteration.}
 
 \item{crs_metric}{metric CRS used for candidate cell coordinates.}
 
-\item{lon}{longitude column name.}
+\item{lon}{Longitude column name in \code{dff}, in decimal degrees (EPSG:4326).
+For observations in another CRS, first use \code{\link{convert_crs_df}} with the
+source CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat}{latitude column name.}
+\item{lat}{Latitude column name in \code{dff}, in decimal degrees (EPSG:4326).
+See \code{\link{convert_crs_df}} for CRS conversion.}
 }
 \description{
 Determine the concentrations within the highest focal cells for

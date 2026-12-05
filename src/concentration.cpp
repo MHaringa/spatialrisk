@@ -192,7 +192,8 @@ Rcpp::DataFrame block_loop_cpp(Rcpp::DataFrame sub,
 // [[Rcpp::export]]
 Rcpp::DataFrame concentration_loop_xy_cpp(Rcpp::DataFrame sub,
                                           Rcpp::DataFrame ref,
-                                          double radius = 200) {
+                                          double radius = 200,
+                                          bool display_progress = false) {
 
   Rcpp::NumericVector x_sub = sub["x"];
   Rcpp::NumericVector y_sub = sub["y"];
@@ -207,8 +208,11 @@ Rcpp::DataFrame concentration_loop_xy_cpp(Rcpp::DataFrame sub,
   Rcpp::NumericVector cumulation(n_sub);
 
   const double radius_squared = radius * radius;
+  Progress progress(n_sub, display_progress);
 
   for (int j = 0; j < n_sub; ++j) {
+    if (Progress::check_abort()) Rcpp::stop("Calculation aborted.");
+    progress.increment();
 
     if (Rcpp::NumericVector::is_na(x_sub[j]) ||
         Rcpp::NumericVector::is_na(y_sub[j])) {

@@ -2,6 +2,42 @@
 #include "geometry.h"
 
 // [[Rcpp::export]]
+Rcpp::DataFrame points_in_radius_xy_cpp(
+    Rcpp::NumericVector x, Rcpp::NumericVector y,
+    Rcpp::NumericVector x_centres, Rcpp::NumericVector y_centres,
+    double radius) {
+  if (x.size() != y.size() || x_centres.size() != y_centres.size()) {
+    Rcpp::stop("Coordinate vectors must have matching lengths.");
+  }
+  if (!std::isfinite(radius) || radius <= 0) {
+    Rcpp::stop("`radius` must be finite and positive.");
+  }
+  std::vector<int> ids, centres;
+  std::vector<double> distances;
+  for (int j = 0; j < x_centres.size(); ++j) {
+    if (!std::isfinite(x_centres[j]) || !std::isfinite(y_centres[j])) continue;
+    for (int i = 0; i < x.size(); ++i) {
+      if (!std::isfinite(x[i]) || !std::isfinite(y[i])) continue;
+      const double dx = x[i] - x_centres[j];
+      const double dy = y[i] - y_centres[j];
+      if (std::fabs(dx) > radius || std::fabs(dy) > radius) continue;
+      const double distance = std::hypot(dx, dy);
+      if (distance < radius) {
+        ids.push_back(i + 1);
+        centres.push_back(j + 1);
+        distances.push_back(distance);
+      }
+    }
+    Rcpp::checkUserInterrupt();
+  }
+  return Rcpp::DataFrame::create(
+    Rcpp::Named("id") = ids,
+    Rcpp::Named("distance_m") = distances,
+    Rcpp::Named("center_index") = centres
+  );
+}
+
+// [[Rcpp::export]]
 Rcpp::DataFrame points_in_radius_cpp(Rcpp::DataFrame x,
                                      double lat_center,
                                      double lon_center,

@@ -45,15 +45,19 @@
 
 
 <dl><dt id="arg-df">df<a class="anchor" aria-label="anchor" href="#arg-df"></a></dt>
-<dd><p>data.frame containing longitude and latitude columns</p></dd>
+<dd><p>data.frame containing coordinate columns in <code>crs_from</code>.</p></dd>
 
 
 <dt id="arg-lon">lon<a class="anchor" aria-label="anchor" href="#arg-lon"></a></dt>
-<dd><p>column name for longitude values (default: "lon").</p></dd>
+<dd><p>First coordinate column (longitude or projected x; default: "lon"),
+interpreted in <code>crs_from</code> (EPSG:4326 by default). Set <code>crs_from</code> to the
+actual source CRS; this function transforms the coordinates internally.
+See <code><a href="convert_crs_df.html">convert_crs_df</a></code> to transform coordinates in a data frame instead.</p></dd>
 
 
 <dt id="arg-lat">lat<a class="anchor" aria-label="anchor" href="#arg-lat"></a></dt>
-<dd><p>column name for latitude values (default: "lat").</p></dd>
+<dd><p>Second coordinate column (latitude or projected y; default:
+"lat"), interpreted in the same <code>crs_from</code> as <code>lon</code>.</p></dd>
 
 
 <dt id="arg-crs-from">crs_from<a class="anchor" aria-label="anchor" href="#arg-crs-from"></a></dt>

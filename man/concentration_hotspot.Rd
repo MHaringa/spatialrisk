@@ -18,13 +18,19 @@ concentration_hotspot(
   progress = TRUE,
   method = c("continuous", "observed", "grid"),
   top_n = lifecycle::deprecated(),
-  grid_precision = lifecycle::deprecated()
+  grid_precision = lifecycle::deprecated(),
+  crs = 4326,
+  object_radius = NULL,
+  max_relative_gap = 0,
+  time_limit = Inf
 )
 }
 \arguments{
 \item{data}{A data.frame containing point-level exposures. Must include columns
-for longitude and latitude in EPSG:4326 and the value of interest. The
-coordinates are projected internally to `crs_metric`.}
+for two coordinates in \code{crs} and the value of interest. The
+coordinates are projected internally to \code{crs_metric}.
+Alternatively, supply an \code{sf} object with non-empty XY POINT geometry;
+its coordinates and CRS are read from the geometry.}
 
 \item{value}{A string giving the name of the numeric column in \code{data} to
 aggregate within each radius.}
@@ -54,15 +60,20 @@ used for pair-intersection refinement. If the local subset contains more
 points, \code{method = "continuous"} automatically falls back to the grid
 refinement used by \code{method = "grid"}. Default is \code{1500}.}
 
-\item{lon}{A string giving the longitude column in \code{data}. Default is
-\code{"lon"}.}
+\item{lon}{A string giving the first coordinate column in \code{data}
+(longitude or projected x), interpreted in \code{crs}. Default is
+\code{"lon"}.
+Ignored for \code{sf} input.}
 
-\item{lat}{A string giving the latitude column in \code{data}. Default is
-\code{"lat"}.}
+\item{lat}{A string giving the second coordinate column in \code{data}
+(latitude or projected y), interpreted in \code{crs}. Default is
+\code{"lat"}.
+Ignored for \code{sf} input.}
 
-\item{crs_metric}{Numeric. EPSG code for a projected CRS with meter units,
+\item{crs_metric}{Projected calculation CRS with meter units,
 used for distances, buffers, raster cells, and pair-intersection
-calculations. The default \code{3035} is ETRS89 / LAEA Europe and is a
+calculations. If omitted, projected meter-based input uses its own CRS;
+geographic input retains \code{3035} (ETRS89 / LAEA Europe), which is a
 suitable default for Europe-wide applications. For other regions, choose a
 metric CRS appropriate to the study area, for example a local UTM zone,
 \code{5070} for the conterminous United States, or \code{3577} for
@@ -81,15 +92,41 @@ centres. \code{"grid"} uses projected grid refinement.}
 \item{top_n}{Deprecated. Use \code{n_hotspots} instead.}
 
 \item{grid_precision}{Deprecated. Use \code{grid_spacing} instead.}
+
+\item{crs}{Input CRS as an EPSG code, character CRS definition, or
+\code{sf::st_crs()} object. Default is \code{4326} (longitude/latitude in
+decimal degrees) for plain data frames. \code{sf} input uses its stored CRS
+automatically; an explicit conflicting CRS is an error. This describes
+the input, not the metric calculation CRS.}
+
+\item{object_radius}{Disk radii in metres: one non-negative number, a vector
+in input row order, or the name of a numeric input column. \code{NULL}
+(default) or all zero preserves the original point search.}
+
+\item{max_relative_gap}{Optional maximum proportional underestimation of
+the continuous optimum, from 0 to 1. For example, 0.01 allows stopping
+when the verified gap is at most 1 percent. The default does not request
+early stopping.}
+
+\item{time_limit}{Optional best-effort wall-clock budget in seconds (default
+\code{Inf}). A finite budget includes preparation. Even a zero budget
+completes a first feasible evaluation. Projection and indivisible search
+steps can overrun the budget.}
 }
 \value{
 An object of class \code{hotspot}. The main components are
   \code{hotspots}, containing the selected centre coordinates and summed
-  values, and \code{contributing_points}, containing the points inside the
-  selected hotspot radii. The summed value column is named from \code{value};
+  values, and \code{contributing_points}, containing the contributing
+  records. The summed value column is named from \code{value};
   for example, \code{value = "amount"} creates an \code{amount_sum} column.
   In \code{contributing_points}, \code{data_row} gives the row number of the
   contributing point in the original input data.
+  Centre coordinates are returned in the input \code{crs}, using the input
+  coordinate column names. Contributing-record coordinates are preserved
+  exactly. For non-EPSG:4326 input, the CRS is stored in the \code{crs}
+  attribute for plotting; its absence in existing objects means EPSG:4326.
+  \code{sf} input returns \code{sf} centre and contributing-point tables in
+  the original CRS, preserving contributing geometries and attributes.
 }
 \description{
 Finds fixed-radius concentration hotspots in weighted
@@ -103,7 +140,27 @@ This function is a wrapper around the decomposed workflow
 \code{\link{optimize_hotspot}}.
 }
 \details{
-The default \code{method = "continuous"} first uses terra
+Projected input is processed directly in the calculation CRS,
+  without an intermediate longitude/latitude conversion. All radii and
+  distances remain in meters. Choose a projected CRS suitable for distance
+  calculations in the study area. Non-metre input requires an explicit
+  metre-based \code{crs_metric}. As before, geographic hotspot optimisation
+  uses projected Euclidean geometry, not a geodesic circle optimiser.
+  Reserved hotspot output names must not be input attributes; for \code{sf}
+  input this also applies to \code{id}, \code{ix}, and \code{distance_m}.
+
+  With positive object radii, a record contributes its full weight when
+  its disk intersects the closed accumulation disk, so its centre need
+  not lie inside the accumulation disk shown on the map. The search uses
+  the sum of the two radii as the inclusion distance and keeps the physical
+  accumulation radius unchanged. Geographic disk input requires an explicit
+  projected \code{crs_metric}; projected disk input supports linear units
+  convertible to metres. The \code{refinement_methods} attribute indicates
+  whether pair-intersection or grid refinement was used. For polygon
+  input, use \code{\link{polygon_to_disk}} as an explicit upper-bound
+  representation, then \code{\link{radius_sum}} to evaluate actual footprints.
+
+  The default \code{method = "continuous"} first uses terra
   rasterisation and focal sums to identify candidate areas above an
   automatically estimated lower bound. It then refines all retained areas
   using observed local points and the circle centres implied by local point
@@ -113,10 +170,12 @@ The default \code{method = "continuous"} first uses terra
   than \code{max_refinement_points} local points are involved, it falls back
   to the grid refinement used by \code{method = "grid"}. In that fallback
   case, \code{grid_spacing} controls the local refinement grid; otherwise
-  the pair-intersection step does not use \code{grid_spacing}. The
-  focal window includes the radius plus a raster-cell diagonal. For
-  non-negative values this makes the focal sum an upper bound for exact
-  centres in that cell. A second screening bound sums only active points
+  the pair-intersection step does not use \code{grid_spacing}. With
+  non-negative values and automatic screening, the focal window includes
+  base cells whose closed rectangles are within the radius of the centre
+  cell, including numerical boundary tolerance. For disk objects the
+  window uses each class's largest effective inclusion radius.
+  A second screening bound sums only active points
   within the radius of the centre-cell rectangle, including numerical
   boundary tolerance. Feasible trial centres in the most promising surviving
   cells can improve the lower bound before further pruning. With the default automatic lower bound, exact
@@ -146,9 +205,32 @@ The default \code{method = "continuous"} first uses terra
 All three methods, including grid fallback, evaluate distances in
 \code{crs_metric} with the same closed-radius test and numerical boundary
 tolerance. Grid refinement restricts the searched centres, not the scoring
-portfolio. The continuous result's \code{refinement_methods} attribute
-identifies whether pair refinement or grid fallback was used. Floating-point
-safeguards do not constitute a formal numerical optimality certificate.
+portfolio. With automatic screening for non-negative weights, grid fallback
+retains a previously evaluated trial centre if it scores higher. The
+\code{refinement_methods} attribute identifies whether pair refinement or
+grid fallback was used. A grid result is a feasible score, not a certificate
+for the continuous optimum or an upper bound for polygonal accumulation.
+Floating-point safeguards do not constitute a formal numerical
+optimality certificate. The point scorer's squared-distance allowance
+is relative to the squared radius. Reconcile the reported value using the
+returned contributing rows. Re-evaluating the centre with
+\code{\link{radius_sum}} can use a different distance metric or boundary
+test even in the same CRS. These checks do not prove that the ordinary
+result is feasible under the exact projected closed-disk model.
+
+A positive \code{max_relative_gap} or finite \code{time_limit} opts one
+continuous or grid hotspot with non-negative weights into verified bounds.
+The reported accumulation is a conservative sum for the listed, verified
+contributors; numerically ambiguous boundary records can be omitted.
+Verification concerns the stored, projected metre coordinates and input
+weights, not projection error or the true location of an object. Read
+\code{attr(result, "optimization")} for \code{upper_bound},
+\code{relative_gap} (the difference divided by the upper bound) and
+\code{termination}. Missing bounds yield an unavailable gap. A search
+can stop with an unmet accuracy request. The grid and screening stages
+check the budget between batches; for a finite budget, the legacy
+continuous sweep is attempted only for small portfolios. A result from
+that sweep still needs independent verification.
 
 The underlying continuous hotspot problem can be viewed as a fixed-radius
 weighted circle placement problem. For point observations with non-negative
@@ -200,6 +282,21 @@ rbind(
   continuous = hotspot$hotspots[1, ],
   observed = observed_hotspot$hotspots
 )
+
+# Projected input and output, with the same optimisation geometry.
+projected <- convert_crs_df(portfolio, 4326, 28992,
+  x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
+projected_hotspot <- concentration_hotspot(projected, "amount",
+  lon = "x", lat = "y", crs = 28992, progress = FALSE)
+projected_hotspot$hotspots
+
+# A best-effort budget with a requested 1 percent maximum gap.
+bounded <- concentration_hotspot(portfolio, "amount", max_relative_gap = .01,
+                                 time_limit = .2, progress = FALSE)
+attr(bounded, "optimization")
+
+points_sf <- sf::st_as_sf(projected, coords = c("x", "y"), crs = 28992)
+concentration_hotspot(points_sf, "amount", progress = FALSE)$hotspots
 
 }
 \references{
