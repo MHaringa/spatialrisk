@@ -1,4 +1,8 @@
-# spatialrisk (development version)
+# spatialrisk 0.8.5
+
+* Reduced source and installed package sizes through lossless data
+  compression. The README-only figure remains in the repository but is
+  excluded from source builds.
 
 * Clarified the boundary and distance conventions used by
   `radius_sum()` and `concentration_hotspot()`. Their reported scores

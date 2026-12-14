@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">spatialrisk</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.4.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.5</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,8 +31,9 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="spatialrisk-development-version">spatialrisk (development version)<a class="anchor" aria-label="anchor" href="#spatialrisk-development-version"></a></h2>
-<ul><li><p>Clarified the boundary and distance conventions used by <code><a href="../reference/radius_sum.html">radius_sum()</a></code> and <code><a href="../reference/concentration_hotspot.html">concentration_hotspot()</a></code>. Their reported scores at the same centre can differ; this documentation does not change scoring.</p></li>
+<h2 class="pkg-version" data-toc-text="0.8.5" id="spatialrisk-085">spatialrisk 0.8.5<a class="anchor" aria-label="anchor" href="#spatialrisk-085"></a></h2>
+<ul><li><p>Reduced source and installed package sizes through lossless data compression. The README-only figure remains in the repository but is excluded from source builds.</p></li>
+<li><p>Clarified the boundary and distance conventions used by <code><a href="../reference/radius_sum.html">radius_sum()</a></code> and <code><a href="../reference/concentration_hotspot.html">concentration_hotspot()</a></code>. Their reported scores at the same centre can differ; this documentation does not change scoring.</p></li>
 <li><p>Single-hotspot searches can opt into verified optimality bounds with <code>max_relative_gap</code> and <code>time_limit</code>. The usual point and disk workflows are unchanged. The result retains its existing spatial tables, plus upper bound, relative gap and termination reason in an attribute.</p></li>
 <li><p>The point hotspot scorer now scales its squared-distance tolerance with the squared radius. This prevents a fixed squared-metre allowance from counting clearly out-of-range records at very small radii.</p></li>
 <li><p>Continuous hotspot searches that fall back to a grid now retain a previously evaluated trial centre if it scores higher. The result remains marked as grid refinement, not a completed continuous search.</p></li>

@@ -1,19 +1,18 @@
 ## Submission
 
-This is version 0.8.4 of spatialrisk, a maintenance release following 0.8.3.
+This is version 0.8.5 of spatialrisk, an update to version 0.8.4.
 
 The main changes are:
 
-* Interactive maps now use `Esri.WorldGrayCanvas` by default, with
-  `OpenStreetMap` and `Esri.WorldImagery` as alternatives. CARTO basemaps have
-  been removed from the default choices because they now require an API key,
-  as reported in [mapview issue #520](https://github.com/r-spatial/mapview/issues/520).
-* A `basemaps` argument allows users to choose background maps in
-  `map_points()`, hotspot and workflow plots, and `choropleth()`. The legacy
-  Leaflet plot methods retain their existing `providers` argument.
-* Interactive `choropleth()` examples are wrapped in `\dontrun{}` to avoid
-  opening interactive maps when running package examples.
+* Expanded CRS support, including direct `sf` point input and projected
+  coordinates for core radius and hotspot workflows.
+* Added heterogeneous object radii, polygon footprint scoring at fixed
+  centres, and optional verified bounds for single-hotspot searches.
+* Added exposure preparation, hazard extraction, vulnerability curves and
+  conditional scenario loss calculations.
+* Improved map controls and reduced package size without changing the
+  contents of the bundled datasets.
 
 ## R CMD check results
 
-To be completed with the check results for version 0.8.4 before submission.
+To be completed with the check results for version 0.8.5 before submission.
