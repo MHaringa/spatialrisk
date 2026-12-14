@@ -1,3 +1,5 @@
+# spatialrisk (development version)
+
 # spatialrisk 0.8.5
 
 * Reduced source and installed package sizes through lossless data
