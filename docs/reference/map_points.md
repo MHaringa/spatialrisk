@@ -9,8 +9,8 @@ coordinates, optionally colored by a selected variable.
 map_points(
   data,
   value = NULL,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs = 4326,
   at = NULL,
   layer_name = NULL,
@@ -18,7 +18,9 @@ map_points(
   basemaps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "Esri.WorldImagery"),
   point_size = 3.5,
   point_alpha = 0.65,
-  palette = "viridis"
+  palette = "viridis",
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 ```
 
@@ -34,17 +36,17 @@ map_points(
   A string giving the name of the column in `data` to be visualized. If
   `NULL`, points are mapped without a color variable.
 
-- lon:
+- x:
 
   A string with the name of the first coordinate column (longitude or
   projected x). Default is `"lon"`. Coordinates are interpreted in `crs`
   (EPSG:4326 by default). Ignored for `sf` input.
 
-- lat:
+- y:
 
   A string with the name of the second coordinate column (latitude or
   projected y). Default is `"lat"`. Coordinates must use the same input
-  `crs` as `lon`. Ignored for `sf` input.
+  `crs` as `x`. Ignored for `sf` input.
 
 - crs:
 
@@ -101,6 +103,11 @@ map_points(
   [`grDevices::hcl.pals()`](https://rdrr.io/r/grDevices/palettes.html),
   a vector of colors, or a function returning `n` colors. Default is
   `"viridis"`.
+
+- lon, lat:
+
+  Deprecated aliases for `x` and `y`. Supplying conflicting names for
+  the same coordinate is an error.
 
 ## Value
 

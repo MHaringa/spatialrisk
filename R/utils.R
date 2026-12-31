@@ -3,12 +3,12 @@
 #' This function converts a data.frame to a simple features (sf) object.
 #'
 #' @param df data.frame containing coordinate columns in \code{crs_from}.
-#' @param lon First coordinate column (longitude or projected x; default: "lon"),
+#' @param x First coordinate column (longitude or projected x; default: "lon"),
 #'   interpreted in \code{crs_from} (EPSG:4326 by default). Set \code{crs_from} to the
 #'   actual source CRS; this function transforms the coordinates internally.
 #'   See \code{\link{convert_crs_df}} to transform coordinates in a data frame instead.
-#' @param lat Second coordinate column (latitude or projected y; default:
-#'   "lat"), interpreted in the same \code{crs_from} as \code{lon}.
+#' @param y Second coordinate column (latitude or projected y; default:
+#'   "lat"), interpreted in the same \code{crs_from} as \code{x}.
 #' @param crs_from crs of the original coordinate system (default: 4326).
 #' @param crs_to crs of the target coordinate system (default: 3035).
 #'
@@ -20,10 +20,10 @@
 #' @author Martin Haringa
 #'
 #' @keywords internal
-convert_df_to_sf <- function(df, lon = "lon", lat = "lat",
+convert_df_to_sf <- function(df, x = "lon", y = "lat",
                              crs_from = 4326, crs_to = 3035) {
   if (inherits(df, "sf")) return(sf::st_transform(df, crs_to))
-  df_sf <- sf::st_as_sf(df, coords = c(lon, lat), crs = crs_from)
+  df_sf <- sf::st_as_sf(df, coords = c(x, y), crs = crs_from)
   sf::st_transform(df_sf, crs_to) # A metric CRS
 }
 
@@ -296,11 +296,11 @@ cells_above_threshold <- function(focal, threshold) {
 #'
 #' @param pts data.frame with coordinate columns in \code{crs_from}.
 #' @param focal focal (SpatRaster).
-#' @param lon Name of the first coordinate column (longitude or projected x),
+#' @param x Name of the first coordinate column (longitude or projected x),
 #'   interpreted in \code{crs_from}. Coordinates are transformed internally to
 #'   \code{crs_to}; see \code{\link{convert_crs_df}} for data-frame CRS conversion.
-#' @param lat Name of the second coordinate column (latitude or projected y),
-#'   interpreted in the same \code{crs_from} as \code{lon}.
+#' @param y Name of the second coordinate column (latitude or projected y),
+#'   interpreted in the same \code{crs_from} as \code{x}.
 #' @param crs_from crs from
 #' @param crs_to crs to
 #' @param r buffer around extent (in units of the crs).
@@ -313,9 +313,9 @@ cells_above_threshold <- function(focal, threshold) {
 #' @author Martin Haringa
 #'
 #' @keywords internal
-map_points_to_cells <- function(pts, focal, lon, lat, crs_from, crs_to,
+map_points_to_cells <- function(pts, focal, x, y, crs_from, crs_to,
                                 r = NULL) {
-  pts_sf <- convert_df_to_sf(pts, lon, lat, crs_from, crs_to)
+  pts_sf <- convert_df_to_sf(pts, x, y, crs_from, crs_to)
   xy <- sf::st_coordinates(pts_sf)
   gcp <- terra::cellFromXY(focal, xy)
   if (!is.null(r)) {
@@ -429,10 +429,10 @@ update_focal <- function(old_focal, new_rasterized, extent, mw) {
 #' @param cache data.frame containing previously saved highest concentrations.
 #' @param radius radius of circle in meters.
 #' @param crs_metric metric CRS used for candidate cell coordinates.
-#' @param lon Longitude column name in \code{dff}, in decimal degrees (EPSG:4326).
+#' @param x Longitude column name in \code{dff}, in decimal degrees (EPSG:4326).
 #'   For observations in another CRS, first use \code{\link{convert_crs_df}} with the
 #'   source CRS as \code{crs_from} and \code{crs_to = 4326}.
-#' @param lat Latitude column name in \code{dff}, in decimal degrees (EPSG:4326).
+#' @param y Latitude column name in \code{dff}, in decimal degrees (EPSG:4326).
 #'   See \code{\link{convert_crs_df}} for CRS conversion.
 #'
 #' @author Martin Haringa
@@ -440,17 +440,17 @@ update_focal <- function(old_focal, new_rasterized, extent, mw) {
 #' @keywords internal
 concentration_per_candidate_cell <- function(candidate_cells, dff, value, size,
                                              points, cache, radius,
-                                             crs_metric, lon, lat) {
+                                             crs_metric, x, y) {
   ix_new <- setdiff(candidate_cells$cell, cache$cell)
   cells_to_refine <- candidate_cells[candidate_cells$cell %in% ix_new, ]
   cells_to_refine <- convert_crs_df(cells_to_refine, crs_metric, 4326)
   colnames(dff)[colnames(dff) == value] <- "value"
-  colnames(dff)[colnames(dff) == lon] <- "lon"
-  colnames(dff)[colnames(dff) == lat] <- "lat"
+  colnames(dff)[colnames(dff) == x] <- "lon"
+  colnames(dff)[colnames(dff) == y] <- "lat"
   if (!is.null(cells_to_refine) && nrow(cells_to_refine) > 0L) {
     mc <- max_conc_per_cell_cpp(cells_to_refine, dff, points, size, radius)
-    colnames(mc)[colnames(mc) == "lon"] <- lon
-    colnames(mc)[colnames(mc) == "lat"] <- lat
+    colnames(mc)[colnames(mc) == "lon"] <- x
+    colnames(mc)[colnames(mc) == "lat"] <- y
     mc
   } else {
     NULL
@@ -458,9 +458,9 @@ concentration_per_candidate_cell <- function(candidate_cells, dff, value, size,
 }
 
 conc_per_cell_new <- function(high_foc, dff, value, size, points, db, radius,
-                              crs_from, crs_to, lon, lat) {
+                              crs_from, crs_to, x, y) {
   concentration_per_candidate_cell(high_foc, dff, value, size, points, db,
-                                   radius, crs_from, lon, lat)
+                                   radius, crs_from, x, y)
 }
 
 

@@ -9,13 +9,15 @@ summarise_points_by_polygon(
   points,
   value,
   fun = sum,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs = 4326,
   output_col = NULL,
   na.rm = TRUE,
   outside = c("message", "warning", "ignore"),
-  repair_geometry = TRUE
+  repair_geometry = TRUE,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -30,13 +32,13 @@ to summarise.}
 \item{fun}{A summary function, such as \code{sum}, \code{mean}, or
 \code{length}. Default is \code{sum}.}
 
-\item{lon}{A string with the name of the first coordinate column in
+\item{x}{A string with the name of the first coordinate column in
 \code{points} (longitude or projected x). Default is \code{"lon"}.
 Coordinates are interpreted in \code{crs}. Ignored for \code{sf} input.}
 
-\item{lat}{A string with the name of the second coordinate column in
+\item{y}{A string with the name of the second coordinate column in
 \code{points} (latitude or projected y). Default is \code{"lat"}.
-Coordinates must use the same input \code{crs} as \code{lon}. Ignored for
+Coordinates must use the same input \code{crs} as \code{x}. Ignored for
 \code{sf} input.}
 
 \item{crs}{Input point CRS as an EPSG code, character definition, or
@@ -56,6 +58,9 @@ supports an \code{na.rm} argument. Default is \code{TRUE}.}
 
 \item{repair_geometry}{Logical. Whether to try \code{sf::st_buffer(x, 0)}
 if transforming polygon geometries fails. Default is \code{TRUE}.}
+
+\item{lon, lat}{Deprecated aliases for \code{x} and \code{y}. Supplying
+conflicting names for the same coordinate is an error.}
 }
 \value{
 An \code{sf} object equal to \code{polygons} with an additional

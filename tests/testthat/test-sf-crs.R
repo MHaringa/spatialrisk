@@ -13,7 +13,7 @@ test_that("projected distances are directly Euclidean with the legacy open bound
   df$x <- xy[, 1]
   df$y <- xy[, 2]
   expected <- c(0, 5)
-  actual <- points_within_radius(df, 230000, 580000, lon = "x", lat = "y",
+  actual <- points_within_radius(df, 230000, 580000, x = "x", y = "y",
     crs = 28992, radius = 10)
   expect_identical(actual$distance_m, expected)
   expect_identical(actual$record, c("a", "b"))
@@ -62,7 +62,7 @@ test_that("sf hotspot methods preserve spatial output and non-geometry attribute
     for (method in c("continuous", "observed", "grid")) {
       spatial <- concentration_hotspot(points, "amount", radius = 15,
         cell_size = 10, grid_spacing = 5, method = method, progress = FALSE)
-      expected <- concentration_hotspot(df, "amount", lon = "x", lat = "y",
+      expected <- concentration_hotspot(df, "amount", x = "x", y = "y",
         crs = crs, radius = 15, cell_size = 10, grid_spacing = 5,
         method = method, progress = FALSE)
       expect_s3_class(spatial$hotspots, "sf")
@@ -183,8 +183,8 @@ test_that("radius sums align mixed inputs in a projected CRS without spherical d
   xy <- sf::st_coordinates(projected)
   df$x <- xy[, 1]
   df$y <- xy[, 2]
-  common <- radius_sum(df, df, "amount", lon_targets = "x", lat_targets = "y",
-    lon_reference = "x", lat_reference = "y", crs = 28992, radius = 11,
+  common <- radius_sum(df, df, "amount", x_targets = "x", y_targets = "y",
+    x_reference = "x", y_reference = "y", crs = 28992, radius = 11,
     progress = FALSE)
   expect_identical(common$radius_sum, actual$radius_sum)
 })

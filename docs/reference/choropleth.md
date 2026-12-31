@@ -93,9 +93,6 @@ Martin Haringa
 test <- summarise_points_by_polygon(nl_provincie, insurance, "amount")
 #> 109 points are outside any polygon.
 choropleth(test, value = "amount_sum")
-#> Registered S3 method overwritten by 'stars':
-#>   method                  from
-#>   st_interpolate_aw.stars sf  
 
 if (FALSE) { # \dontrun{
 choropleth(test, value = "amount_sum", id = "areaname", mode = "view")

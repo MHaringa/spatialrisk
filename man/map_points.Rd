@@ -7,8 +7,8 @@
 map_points(
   data,
   value = NULL,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs = 4326,
   at = NULL,
   layer_name = NULL,
@@ -16,7 +16,9 @@ map_points(
   basemaps = c("Esri.WorldGrayCanvas", "OpenStreetMap", "Esri.WorldImagery"),
   point_size = 3.5,
   point_alpha = 0.65,
-  palette = "viridis"
+  palette = "viridis",
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -26,13 +28,13 @@ object with non-empty XY POINT geometries.}
 \item{value}{A string giving the name of the column in \code{data} to be
 visualized. If \code{NULL}, points are mapped without a color variable.}
 
-\item{lon}{A string with the name of the first coordinate column (longitude
+\item{x}{A string with the name of the first coordinate column (longitude
 or projected x). Default is \code{"lon"}. Coordinates are interpreted in
 \code{crs} (EPSG:4326 by default). Ignored for \code{sf} input.}
 
-\item{lat}{A string with the name of the second coordinate column (latitude
+\item{y}{A string with the name of the second coordinate column (latitude
 or projected y). Default is \code{"lat"}. Coordinates must use the same
-input \code{crs} as \code{lon}. Ignored for \code{sf} input.}
+input \code{crs} as \code{x}. Ignored for \code{sf} input.}
 
 \item{crs}{Input CRS as an EPSG code, character definition, or
 \code{sf::st_crs()} object. Defaults to \code{4326} for plain data frames.
@@ -69,6 +71,9 @@ pixels. Default is \code{3.5}; the size is constant across records.}
 \item{palette}{A palette name from \code{grDevices::hcl.pals()}, a vector
 of colors, or a function returning \code{n} colors. Default is
 \code{"viridis"}.}
+
+\item{lon, lat}{Deprecated aliases for \code{x} and \code{y}. Supplying
+conflicting names for the same coordinate is an error.}
 }
 \value{
 An interactive \code{mapview} object.

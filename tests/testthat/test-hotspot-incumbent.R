@@ -5,7 +5,7 @@ test_that("point fallback retains the best scored continuous trial", {
     w = c(8, 9, 7, 6, 2, 3)
   )
   prepared <- prepare_spatialrisk(p, "w", radius = 2, cell_size = 2,
-                                  lon = "x", lat = "y", crs = 3035)
+                                  x = "x", y = "y", crs = 3035)
   screened <- select_candidates(prepared, grid_spacing = 2,
                                  max_refinement_points = 1, progress = FALSE)
   expect_equal(screened$candidates$threshold, 25)
@@ -23,7 +23,7 @@ test_that("disk fallback retains its trial without certifying the maximum", {
   p <- data.frame(x = c(.48, .52, 2), y = c(.5, .5, 2), w = c(5, 7, 1))
   sizes <- c(.10, .11, .10)
   result <- concentration_hotspot(p, "w", radius = .2, object_radius = sizes,
-                                cell_size = 1, lon = "x", lat = "y", crs = 3035,
+                                cell_size = 1, x = "x", y = "y", crs = 3035,
                                 grid_spacing = 1, max_refinement_points = 1,
                                 progress = FALSE)
   expect_equal(attr(result, "refinement_methods"), "grid")

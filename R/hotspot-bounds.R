@@ -43,7 +43,7 @@ hotspot_verified_cell_trials <- function(edges, cells, positions) {
 
 controlled_hotspot <- function(info, working, value, radius, sizes, cell_size,
                                spacing, limit, method, controls, start, legacy) {
-  check_hotspot_columns(info$data, value, info$lon, info$lat)
+  check_hotspot_columns(info$data, value, info$x, info$y)
   check_hotspot_radius(radius)
   check_hotspot_cell_size(cell_size)
   if (!is.numeric(spacing) || length(spacing) != 1L ||
@@ -62,7 +62,7 @@ controlled_hotspot <- function(info, working, value, radius, sizes, cell_size,
   if (is.null(sizes)) sizes <- rep(0, n)
   factor <- metres_in_planar_crs(working)
   metric <- function(d) distance_coordinates(
-    list(data = d, lon = info$lon, lat = info$lat, crs = info$crs),
+    list(data = d, x = info$x, y = info$y, crs = info$crs),
     list(crs = sf::st_crs(working), geographic = FALSE, metres_per_unit = factor))
   xy <- metric(data)
   if (any(!is.finite(xy$x) | !is.finite(xy$y)))
@@ -77,9 +77,9 @@ controlled_hotspot <- function(info, working, value, radius, sizes, cell_size,
     if (!nrow(candidates)) return(invisible(NULL))
     if (in_metric) {
       candidates <- candidates / factor
-      names(candidates) <- c(info$lon, info$lat)
+      names(candidates) <- c(info$x, info$y)
       if (!isTRUE(sf::st_crs(working) == info$crs))
-        candidates <- transform_input_coordinates(candidates, info$lon, info$lat,
+        candidates <- transform_input_coordinates(candidates, info$x, info$y,
                                                    working, info$crs)
     }
     at <- metric(candidates)
@@ -106,7 +106,7 @@ controlled_hotspot <- function(info, working, value, radius, sizes, cell_size,
     NULL
   }
 
-  record(data[which.max(w), c(info$lon, info$lat), drop = FALSE], FALSE)
+  record(data[which.max(w), c(info$x, info$y), drop = FALSE], FALSE)
   if (is.null(incumbent))
     stop("Unable to verify an initial candidate centre.", call. = FALSE)
   reason <- checkpoint("seed")
@@ -166,8 +166,8 @@ controlled_hotspot <- function(info, working, value, radius, sizes, cell_size,
     if (!is.null(proposal)) {
       centre <- if (inherits(proposal$hotspots, "sf")) {
         z <- sf::st_coordinates(proposal$hotspots)
-        stats::setNames(as.data.frame(z[, 1:2, drop = FALSE]), c(info$lon, info$lat))
-      } else proposal$hotspots[c(info$lon, info$lat)]
+        stats::setNames(as.data.frame(z[, 1:2, drop = FALSE]), c(info$x, info$y))
+      } else proposal$hotspots[c(info$x, info$y)]
       record(centre, FALSE)
       # A rounded boundary centre can have an interior witness nearby.
       # Treat these offsets only as proposals; no tolerance enters scoring.
@@ -200,7 +200,7 @@ controlled_hotspot <- function(info, working, value, radius, sizes, cell_size,
   points$distance_m <- sqrt((xy$x[rows] - incumbent$x)^2 + (xy$y[rows] - incumbent$y)^2)
   points[[hotspot_sum_column(value)]] <- rep(incumbent$value, length(rows))
   out <- new_hotspot_object(centre, points, radius, NULL, NULL, NA_real_,
-                            value, info$lon, info$lat, working)
+                            value, info$x, info$y, working)
   attr(out, "method") <- method
   attr(out, "refinement_methods") <- "verified"
   attr(out, "object_radius_column") <- name
@@ -210,6 +210,6 @@ controlled_hotspot <- function(info, working, value, radius, sizes, cell_size,
     termination = reason)
   if (trace) attr(out, "profile") <- do.call(rbind, history)
   hotspot_result_in_input_crs(out, list(
-    params = list(lon = info$lon, lat = info$lat, crs = info$crs),
+    params = list(x = info$x, y = info$y, crs = info$crs),
     spatial_input = info$spatial))
 }

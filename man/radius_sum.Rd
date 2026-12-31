@@ -8,17 +8,21 @@ radius_sum(
   targets,
   reference,
   value,
-  lon_targets = "lon",
-  lat_targets = "lat",
-  lon_reference = "lon",
-  lat_reference = "lat",
+  x_targets = "lon",
+  y_targets = "lat",
+  x_reference = "lon",
+  y_reference = "lat",
   radius = 200,
   progress = TRUE,
   result_col = "radius_sum",
   crs_targets = 4326,
   crs_reference = 4326,
   crs = 4326,
-  object_radius = NULL
+  object_radius = NULL,
+  lon_targets = lifecycle::deprecated(),
+  lat_targets = lifecycle::deprecated(),
+  lon_reference = lifecycle::deprecated(),
+  lat_reference = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -32,16 +36,16 @@ An \code{sf} POINT, POLYGON or MULTIPOLYGON object can be supplied instead.}
 
 \item{value}{A string giving the name of the column in `reference` to be summed.}
 
-\item{lon_targets}{A string naming the first target coordinate column
+\item{x_targets}{A string naming the first target coordinate column
 (longitude or projected x), in \code{crs_targets}. Default is \code{"lon"}.}
 
-\item{lat_targets}{A string naming the second target coordinate column
+\item{y_targets}{A string naming the second target coordinate column
 (latitude or projected y), in \code{crs_targets}. Default is \code{"lat"}.}
 
-\item{lon_reference}{A string naming the first reference coordinate column
+\item{x_reference}{A string naming the first reference coordinate column
 (longitude or projected x), in \code{crs_reference}. Default is \code{"lon"}.}
 
-\item{lat_reference}{A string naming the second reference coordinate column
+\item{y_reference}{A string naming the second reference coordinate column
 (latitude or projected y), in \code{crs_reference}. Default is \code{"lat"}.}
 
 \item{radius}{Numeric. Radius of the circle in meters. Must be positive
@@ -69,6 +73,12 @@ Explicit \code{crs_targets} or \code{crs_reference} take precedence.}
 vector in reference row order, or the name of a numeric reference column.
 \code{NULL} (default) or all zero uses the original point calculation.
 Do not supply this argument with polygonal reference objects.}
+
+\item{lon_targets, lat_targets}{Deprecated aliases for \code{x_targets} and
+\code{y_targets}. Conflicting selectors for the same coordinate are an error.}
+
+\item{lon_reference, lat_reference}{Deprecated aliases for \code{x_reference}
+and \code{y_reference}.}
 }
 \value{
 A data.frame equal to `targets` with an additional numeric column
@@ -119,8 +129,8 @@ radius_sum(targets, reference, value = "amount", radius = 100,
 # Targets and reference points can use different input CRS definitions.
 projected <- convert_crs_df(targets, 4326, 28992,
   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
-radius_sum(projected, reference, "amount", lon_targets = "x",
-  lat_targets = "y", crs_targets = 28992, progress = FALSE)
+radius_sum(projected, reference, "amount", x_targets = "x",
+  y_targets = "y", crs_targets = 28992, progress = FALSE)
 
 points_sf <- sf::st_as_sf(reference, coords = c("lon", "lat"), crs = 4326)
 radius_sum(points_sf, points_sf, "amount", progress = FALSE)

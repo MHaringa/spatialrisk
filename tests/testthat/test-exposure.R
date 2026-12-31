@@ -44,7 +44,7 @@ test_that("minimal, projected and sf input preserve their source CRS", {
     xy <- sf::st_coordinates(spatial)
     df$east <- xy[, 1]
     df$north <- xy[, 2]
-    out <- prepare_exposure(df, lon = "east", lat = "north", crs = crs)
+    out <- prepare_exposure(df, x = "east", y = "north", crs = crs)
     expect_equal(unname(sf::st_coordinates(out)), unname(xy))
     expect_identical(sf::st_drop_geometry(out), df)
     expect_equal(sf::st_crs(out), sf::st_crs(spatial))
@@ -73,8 +73,8 @@ test_that("coordinate errors are reported and never silently dropped", {
   bad <- data
   bad$lon <- as.character(bad$lon)
   expect_error(prepare_exposure(bad), "numeric")
-  expect_error(prepare_exposure(data, lon = "missing"), "coordinate column")
-  expect_error(prepare_exposure(data, lon = "lat"), "distinct")
+  expect_error(prepare_exposure(data, x = "missing"), "coordinate column")
+  expect_error(prepare_exposure(data, x = "lat"), "distinct")
   expect_error(prepare_exposure(data, crs = NA), "CRS")
   expect_error(prepare_exposure(data, crs = "no CRS"), "CRS")
   bad <- data
@@ -191,7 +191,7 @@ test_that("overlap and shared boundary ambiguity are explicit in both CRS strate
     exposure_test_zone(230000, 230050, 580000, 580100, crs = 28992),
     exposure_test_zone(230050, 230100, 580000, 580100, crs = 28992)))
   midpoint <- prepare_exposure(data.frame(x = 230050, y = 580050),
-                                lon = "x", lat = "y", crs = 28992)
+                                x = "x", y = "y", crs = 28992)
   expect_error(add_risk_zone(midpoint, projected_zones, "code"), "multiple risk zone")
   expect_error(add_risk_zone(midpoint, projected_zones, "code", boundary_tolerance = 0),
                  "multiple risk zone")

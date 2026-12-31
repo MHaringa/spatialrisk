@@ -10,12 +10,14 @@
 #'   to summarise.
 #' @param fun A summary function, such as \code{sum}, \code{mean}, or
 #'   \code{length}. Default is \code{sum}.
-#' @param lon A string with the name of the first coordinate column in
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param x A string with the name of the first coordinate column in
 #'   \code{points} (longitude or projected x). Default is \code{"lon"}.
 #'   Coordinates are interpreted in \code{crs}. Ignored for \code{sf} input.
-#' @param lat A string with the name of the second coordinate column in
+#' @param y A string with the name of the second coordinate column in
 #'   \code{points} (latitude or projected y). Default is \code{"lat"}.
-#'   Coordinates must use the same input \code{crs} as \code{lon}. Ignored for
+#'   Coordinates must use the same input \code{crs} as \code{x}. Ignored for
 #'   \code{sf} input.
 #' @param crs Input point CRS as an EPSG code, character definition, or
 #'   \code{sf::st_crs()} object. Defaults to \code{4326} for plain data frames.
@@ -53,23 +55,30 @@
 #'
 #' @export
 summarise_points_by_polygon <- function(polygons, points, value, fun = sum,
-                                        lon = "lon", lat = "lat",
+                                        x = "lon", y = "lat",
                                         crs = 4326, output_col = NULL,
                                         na.rm = TRUE,
                                         outside = c("message", "warning",
                                                     "ignore"),
-                                        repair_geometry = TRUE) {
+                                        repair_geometry = TRUE,
+                                        lon = lifecycle::deprecated(),
+                                        lat = lifecycle::deprecated()) {
+  if (!missing(lon))
+    x <- coordinate_alias("summarise_points_by_polygon", x, lon, !missing(x))
+  if (!missing(lat))
+    y <- coordinate_alias("summarise_points_by_polygon", y, lat, !missing(y))
+
   outside <- match.arg(outside)
 
   if (!inherits(polygons, "sf")) {
     stop("`polygons` must be an sf object.", call. = FALSE)
   }
-  info <- get_coordinate_info(points, crs, lon, lat, !missing(crs), distance = FALSE)
+  info <- get_coordinate_info(points, crs, x, y, !missing(crs), distance = FALSE)
   point_data <- info$data
-  lon <- info$lon
-  lat <- info$lat
+  x <- info$x
+  y <- info$y
 
-  column_args <- list(value, lon, lat)
+  column_args <- list(value, x, y)
   if (!is.null(output_col)) {
     column_args <- c(column_args, list(output_col))
   }
@@ -80,13 +89,13 @@ summarise_points_by_polygon <- function(polygons, points, value, fun = sum,
     stop("Column arguments must be single non-missing strings.", call. = FALSE)
   }
 
-  if (!all(c(lon, lat, value) %in% names(point_data))) {
-    stop("`points` must contain columns '", lon, "', '", lat, "', and '",
+  if (!all(c(x, y, value) %in% names(point_data))) {
+    stop("`points` must contain columns '", x, "', '", y, "', and '",
          value, "'.", call. = FALSE)
   }
 
-  if (!is.numeric(point_data[[lon]]) || !is.numeric(point_data[[lat]])) {
-    stop(lon, " and ", lat, " must be numeric.", call. = FALSE)
+  if (!is.numeric(point_data[[x]]) || !is.numeric(point_data[[y]])) {
+    stop(x, " and ", y, " must be numeric.", call. = FALSE)
   }
 
   if (!is.numeric(points[[value]])) {
@@ -124,7 +133,7 @@ summarise_points_by_polygon <- function(polygons, points, value, fun = sum,
   polygons_work[[polygon_id]] <- seq_len(nrow(polygons_work))
   points_sf <- if (is.null(info$spatial)) {
     polygons_work <- transform_polygons(polygons_work, info$crs, repair_geometry)
-    sf::st_as_sf(point_data, coords = c(lon, lat), crs = info$crs)
+    sf::st_as_sf(point_data, coords = c(x, y), crs = info$crs)
   } else sf::st_transform(points, sf::st_crs(polygons))
   joined <- suppressMessages(
     sf::st_join(points_sf[, value, drop = FALSE],

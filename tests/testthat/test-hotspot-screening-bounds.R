@@ -15,8 +15,8 @@ screening_test_params <- function(radius = 100, cell_size = 100) {
     radius = radius,
     cell_size = cell_size,
     crs_metric = 3035,
-    lon = "lon",
-    lat = "lat"
+    x = "lon",
+    y = "lat"
   )
 }
 

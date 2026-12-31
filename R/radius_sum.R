@@ -10,13 +10,17 @@
 #'   two coordinate columns in \code{crs_reference} and the value to summarize.
 #'   An \code{sf} POINT, POLYGON or MULTIPOLYGON object can be supplied instead.
 #' @param value A string giving the name of the column in `reference` to be summed.
-#' @param lon_targets A string naming the first target coordinate column
+#' @param lon_targets,lat_targets Deprecated aliases for \code{x_targets} and
+#'   \code{y_targets}. Conflicting selectors for the same coordinate are an error.
+#' @param lon_reference,lat_reference Deprecated aliases for \code{x_reference}
+#'   and \code{y_reference}.
+#' @param x_targets A string naming the first target coordinate column
 #'   (longitude or projected x), in \code{crs_targets}. Default is \code{"lon"}.
-#' @param lat_targets A string naming the second target coordinate column
+#' @param y_targets A string naming the second target coordinate column
 #'   (latitude or projected y), in \code{crs_targets}. Default is \code{"lat"}.
-#' @param lon_reference A string naming the first reference coordinate column
+#' @param x_reference A string naming the first reference coordinate column
 #'   (longitude or projected x), in \code{crs_reference}. Default is \code{"lon"}.
-#' @param lat_reference A string naming the second reference coordinate column
+#' @param y_reference A string naming the second reference coordinate column
 #'   (latitude or projected y), in \code{crs_reference}. Default is \code{"lat"}.
 #' @param radius Numeric. Radius of the circle in meters. Must be positive
 #'   (default: 200).
@@ -90,8 +94,8 @@
 #' # Targets and reference points can use different input CRS definitions.
 #' projected <- convert_crs_df(targets, 4326, 28992,
 #'   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
-#' radius_sum(projected, reference, "amount", lon_targets = "x",
-#'   lat_targets = "y", crs_targets = 28992, progress = FALSE)
+#' radius_sum(projected, reference, "amount", x_targets = "x",
+#'   y_targets = "y", crs_targets = 28992, progress = FALSE)
 #'
 #' points_sf <- sf::st_as_sf(reference, coords = c("lon", "lat"), crs = 4326)
 #' radius_sum(points_sf, points_sf, "amount", progress = FALSE)
@@ -102,36 +106,48 @@
 #'
 #' @export
 radius_sum <- function(targets, reference, value,
-                       lon_targets = "lon", lat_targets = "lat",
-                       lon_reference = "lon", lat_reference = "lat",
+                       x_targets = "lon", y_targets = "lat",
+                       x_reference = "lon", y_reference = "lat",
                        radius = 200, progress = TRUE,
                        result_col = "radius_sum",
                        crs_targets = 4326, crs_reference = 4326, crs = 4326,
-                       object_radius = NULL) {
+                       object_radius = NULL,
+                       lon_targets = lifecycle::deprecated(),
+                       lat_targets = lifecycle::deprecated(),
+                       lon_reference = lifecycle::deprecated(),
+                       lat_reference = lifecycle::deprecated()) {
+  if (!missing(lon_targets))
+    x_targets <- coordinate_alias("radius_sum", x_targets, lon_targets, !missing(x_targets))
+  if (!missing(lat_targets))
+    y_targets <- coordinate_alias("radius_sum", y_targets, lat_targets, !missing(y_targets))
+  if (!missing(lon_reference))
+    x_reference <- coordinate_alias("radius_sum", x_reference, lon_reference, !missing(x_reference))
+  if (!missing(lat_reference))
+    y_reference <- coordinate_alias("radius_sum", y_reference, lat_reference, !missing(y_reference))
 
   targets_crs_supplied <- !missing(crs_targets) || !missing(crs)
   reference_crs_supplied <- !missing(crs_reference) || !missing(crs)
   if (missing(crs_targets)) crs_targets <- crs
   if (missing(crs_reference)) crs_reference <- crs
   target_info <- get_coordinate_info(targets, crs_targets,
-    lon_targets, lat_targets, targets_crs_supplied, argument = "crs_targets")
+    x_targets, y_targets, targets_crs_supplied, argument = "crs_targets")
   polygons <- inherits(reference, "sf") &&
     any(sf::st_geometry_type(reference) != "POINT")
   if (!polygons && !is.null(object_radius))
     object_radius <- object_radii(object_radius, reference)
   if (polygons || any(object_radius > 0)) {
     return(radius_object_sum(targets, reference, target_info, crs_reference,
-      reference_crs_supplied, lon_reference, lat_reference, value, radius,
+      reference_crs_supplied, x_reference, y_reference, value, radius,
       progress, result_col, object_radius))
   }
   reference_info <- get_coordinate_info(reference, crs_reference,
-    lon_reference, lat_reference, reference_crs_supplied, argument = "crs_reference")
+    x_reference, y_reference, reference_crs_supplied, argument = "crs_reference")
   target_data <- target_info$data
   reference_data <- reference_info$data
-  lon_targets <- target_info$lon
-  lat_targets <- target_info$lat
-  lon_reference <- reference_info$lon
-  lat_reference <- reference_info$lat
+  x_targets <- target_info$x
+  y_targets <- target_info$y
+  x_reference <- reference_info$x
+  y_reference <- reference_info$y
 
   if (!is.numeric(radius) || length(radius) != 1 || !is.finite(radius) ||
       radius <= 0) {
@@ -149,22 +165,22 @@ radius_sum <- function(targets, reference, value,
     stop("`progress` must be TRUE or FALSE.", call. = FALSE)
   }
 
-  column_args <- list(value, lon_targets, lat_targets, lon_reference,
-                      lat_reference, result_col)
+  column_args <- list(value, x_targets, y_targets, x_reference,
+                      y_reference, result_col)
   if (!all(vapply(column_args, is.character, logical(1))) ||
       !all(vapply(column_args, length, integer(1)) == 1) ||
       any(is.na(unlist(column_args, use.names = FALSE)))) {
     stop("Column arguments must be single non-missing strings.", call. = FALSE)
   }
 
-  if (!all(c(lon_targets, lat_targets) %in% names(target_data))) {
-    stop("`targets` does not contain columns '", lon_targets, "' and '",
-         lat_targets, "'.", call. = FALSE)
+  if (!all(c(x_targets, y_targets) %in% names(target_data))) {
+    stop("`targets` does not contain columns '", x_targets, "' and '",
+         y_targets, "'.", call. = FALSE)
   }
 
-  if (!all(c(lon_reference, lat_reference, value) %in% names(reference_data))) {
-    stop("`reference` does not contain required columns '", lon_reference,
-         "', '", lat_reference, "', and '", value, "'.", call. = FALSE)
+  if (!all(c(x_reference, y_reference, value) %in% names(reference_data))) {
+    stop("`reference` does not contain required columns '", x_reference,
+         "', '", y_reference, "', and '", value, "'.", call. = FALSE)
   }
 
   if (result_col %in% names(targets)) {
@@ -173,10 +189,10 @@ radius_sum <- function(targets, reference, value,
   }
 
   numeric_cols <- list(
-    lon_targets = target_data[[lon_targets]],
-    lat_targets = target_data[[lat_targets]],
-    lon_reference = reference_data[[lon_reference]],
-    lat_reference = reference_data[[lat_reference]],
+    x_targets = target_data[[x_targets]],
+    y_targets = target_data[[y_targets]],
+    x_reference = reference_data[[x_reference]],
+    y_reference = reference_data[[y_reference]],
     value = reference_data[[value]]
   )
   invalid_numeric <- names(numeric_cols)[

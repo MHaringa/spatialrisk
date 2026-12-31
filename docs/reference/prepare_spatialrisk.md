@@ -15,10 +15,12 @@ prepare_spatialrisk(
   value,
   radius = 200,
   cell_size = 100,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs_metric = 3035,
-  crs = 4326
+  crs = 4326,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 
 select_candidates(
@@ -70,12 +72,13 @@ plot(
   Numeric. Size of the raster cells used for the initial screening
   raster.
 
-- lon:
+- x:
 
-  A string giving the first coordinate column in `data` (longitude or
-  projected x), interpreted in `crs`. Ignored for `sf` input.
+  In `prepare_spatialrisk()`, the first coordinate column (longitude or
+  projected x), interpreted in `crs`. Ignored for `sf` input. In the
+  other workflow methods, `x` is a prepared or screened workflow object.
 
-- lat:
+- y:
 
   A string giving the second coordinate column in `data` (latitude or
   projected y), interpreted in `crs`. Ignored for `sf` input.
@@ -98,10 +101,10 @@ plot(
   stored CRS automatically; an explicit conflicting CRS is an error.
   This is separate from `crs_metric`.
 
-- x:
+- lon, lat:
 
-  A prepared spatial-risk workflow object returned by
-  \`prepare_spatialrisk()\` or \`select_candidates()\`.
+  Deprecated aliases for `x` and `y`. Supplying conflicting names for
+  the same coordinate is an error.
 
 - grid_spacing:
 

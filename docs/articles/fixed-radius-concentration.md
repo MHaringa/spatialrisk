@@ -154,8 +154,8 @@ useful for checking a known or externally specified location.
 
 known_centre_points <- points_within_radius(
   portfolio,
-  lon_center = 6.5549,
-  lat_center = 53.1942,
+  x_center = 6.5549,
+  y_center = 53.1942,
   radius = 200
 )
 
@@ -413,9 +413,6 @@ point-based bounds for the default continuous search.
 prepared <- prepare_spatialrisk(portfolio, value = "amount", radius = 200,
                                 cell_size = 100)
 plot(prepared)
-#> Registered S3 method overwritten by 'stars':
-#>   method                  from
-#>   st_interpolate_aw.stars sf
 ```
 
 ``` r
@@ -684,7 +681,7 @@ if (utils::compareVersion(sf::sf_extSoftVersion()[["GEOS"]], "3.8.0") >= 0) {
     "POLYGON ((125030 450000, 125050 450000, 125050 450020, 125030 450020, 125030 450000))"
   ), crs = 28992)
   footprints <- sf::st_sf(amount = c(70, 90), geometry = geometry)
-  disks <- polygon_to_disk(footprints)
+  disks <- polygon_to_disk(footprints, output = "sf", progress = FALSE)
   fit <- concentration_hotspot(disks, "amount", radius = 15, cell_size = 8,
                                object_radius = "object_radius", progress = FALSE)
   stopifnot(identical(attr(fit, "refinement_methods"), "pair_intersections"))
@@ -695,6 +692,37 @@ if (utils::compareVersion(sf::sf_extSoftVersion()[["GEOS"]], "3.8.0") >= 0) {
 }
 #> lower upper 
 #>     0   160
+```
+
+The selectors `x` and `y` refer to longitude and latitude in a
+geographic CRS or to Cartesian coordinates in a projected CRS. They
+default to the column names `lon` and `lat`. Supply the CRS as well as
+the column names for projected data frames; point geometries in an sf
+object carry their CRS.
+
+For a large building register, pass the GeoPackage path directly. The
+default result is one data frame, even when the file is read in many
+batches. Supply its projected CRS and centre columns to the hotspot
+search.
+
+``` r
+
+disks <- polygon_to_disk("bag.gpkg", layer = "buildings")
+fit <- concentration_hotspot(
+  disks, "amount", x = "x", y = "y", crs = attr(disks, "crs"),
+  radius = 200, object_radius = "object_radius"
+)
+```
+
+If the result itself is too large for memory, write the centres and
+radii to a new GeoPackage. The `disks` layer retains the input feature
+IDs and attributes. Centre coordinates retain their original units;
+radii are in metres.
+
+``` r
+
+polygon_to_disk("bag.gpkg", layer = "buildings", output = "gpkg",
+                filename = "building-disks.gpkg")
 ```
 
 Keep aggregate financial terms separate from geometry. A uniform event

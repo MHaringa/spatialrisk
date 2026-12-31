@@ -6,30 +6,34 @@
 \usage{
 points_within_radius(
   data,
-  lon_center,
-  lat_center,
-  lon = "lon",
-  lat = "lat",
+  x_center,
+  y_center,
+  x = "lon",
+  y = "lat",
   radius = 200,
   sort = TRUE,
-  crs = 4326
+  crs = 4326,
+  lon_center = lifecycle::deprecated(),
+  lat_center = lifecycle::deprecated(),
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 }
 \arguments{
 \item{data}{A data.frame with two coordinate columns, or an \code{sf} object
 with non-empty, two-dimensional POINT geometries.}
 
-\item{lon_center}{Numeric scalar or vector, first coordinate(s) of the circle
+\item{x_center}{Numeric scalar or vector, first coordinate(s) of the circle
 centre(s) (longitude or projected x), in the same \code{crs} as \code{data}.}
 
-\item{lat_center}{Numeric scalar or vector, second coordinate(s) of the circle
+\item{y_center}{Numeric scalar or vector, second coordinate(s) of the circle
 centre(s) (latitude or projected y), in the same \code{crs} as \code{data}.}
 
-\item{lon}{A string with the name of the first coordinate column in
+\item{x}{A string with the name of the first coordinate column in
 \code{data} (longitude or projected x), interpreted in \code{crs}.
 Ignored for \code{sf} input, which uses its geometry.}
 
-\item{lat}{A string with the name of the second coordinate column in
+\item{y}{A string with the name of the second coordinate column in
 \code{data} (latitude or projected y), interpreted in \code{crs}.
 Ignored for \code{sf} input.}
 
@@ -42,6 +46,12 @@ code, character CRS definition, or \code{sf::st_crs()} object. Default is
 \code{4326} for plain data frames. For \code{sf} input the stored geometry
 CRS is used automatically; an explicitly supplied conflicting CRS is an
 error. Centre coordinates must use that same input CRS.}
+
+\item{lon_center, lat_center}{Deprecated aliases for \code{x_center} and
+\code{y_center}.}
+
+\item{lon, lat}{Deprecated aliases for \code{x} and \code{y}. Supplying
+conflicting names for the same coordinate is an error.}
 }
 \value{
 A data frame subset of `data` with an extra column `distance_m` and
@@ -67,8 +77,8 @@ Geographic coordinates use the existing Haversine calculation.
 \examples{
 nearby <- points_within_radius(
   Groningen,
-  lon_center = 6.52,
-  lat_center = 53.24,
+  x_center = 6.52,
+  y_center = 53.24,
   radius = 200
 )
 head(nearby)
@@ -77,8 +87,8 @@ sum(nearby$amount)
 # Query two centres; center_index identifies the corresponding centre.
 nearby_centres <- points_within_radius(
   Groningen,
-  lon_center = c(6.52, 6.55),
-  lat_center = c(53.24, 53.23),
+  x_center = c(6.52, 6.55),
+  y_center = c(53.24, 53.23),
   radius = 200
 )
 head(nearby_centres[, c("center_index", "amount", "distance_m")])
@@ -87,7 +97,7 @@ head(nearby_centres[, c("center_index", "amount", "distance_m")])
 projected <- convert_crs_df(Groningen, 4326, 28992,
   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
 points_within_radius(projected, projected$x[1], projected$y[1],
-  lon = "x", lat = "y", crs = 28992)
+  x = "x", y = "y", crs = 28992)
 
 points_sf <- sf::st_as_sf(projected, coords = c("x", "y"), crs = 28992)
 points_within_radius(points_sf, projected$x[1], projected$y[1])

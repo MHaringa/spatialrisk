@@ -209,5 +209,5 @@ test_that("cached-only candidate refinement does not score an empty coordinate t
   data <- data.frame(lon = 6.55, lat = 53.23, amount = 100)
   expect_null(concentration_per_candidate_cell(candidates, data, value = "amount",
     size = 100, points = 2, cache = data.frame(cell = 1L), radius = 200,
-    crs_metric = 3035, lon = "lon", lat = "lat"))
+    crs_metric = 3035, x = "lon", y = "lat"))
 })

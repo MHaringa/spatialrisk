@@ -11,13 +11,15 @@ summarise_points_by_polygon(
   points,
   value,
   fun = sum,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs = 4326,
   output_col = NULL,
   na.rm = TRUE,
   outside = c("message", "warning", "ignore"),
-  repair_geometry = TRUE
+  repair_geometry = TRUE,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 ```
 
@@ -42,17 +44,17 @@ summarise_points_by_polygon(
   A summary function, such as `sum`, `mean`, or `length`. Default is
   `sum`.
 
-- lon:
+- x:
 
   A string with the name of the first coordinate column in `points`
   (longitude or projected x). Default is `"lon"`. Coordinates are
   interpreted in `crs`. Ignored for `sf` input.
 
-- lat:
+- y:
 
   A string with the name of the second coordinate column in `points`
   (latitude or projected y). Default is `"lat"`. Coordinates must use
-  the same input `crs` as `lon`. Ignored for `sf` input.
+  the same input `crs` as `x`. Ignored for `sf` input.
 
 - crs:
 
@@ -81,6 +83,11 @@ summarise_points_by_polygon(
 
   Logical. Whether to try `sf::st_buffer(x, 0)` if transforming polygon
   geometries fails. Default is `TRUE`.
+
+- lon, lat:
+
+  Deprecated aliases for `x` and `y`. Supplying conflicting names for
+  the same coordinate is an error.
 
 ## Value
 

@@ -5,7 +5,7 @@ This function converts a data.frame to a simple features (sf) object.
 ## Usage
 
 ``` r
-convert_df_to_sf(df, lon = "lon", lat = "lat", crs_from = 4326, crs_to = 3035)
+convert_df_to_sf(df, x = "lon", y = "lat", crs_from = 4326, crs_to = 3035)
 ```
 
 ## Arguments
@@ -14,7 +14,7 @@ convert_df_to_sf(df, lon = "lon", lat = "lat", crs_from = 4326, crs_to = 3035)
 
   data.frame containing coordinate columns in `crs_from`.
 
-- lon:
+- x:
 
   First coordinate column (longitude or projected x; default: "lon"),
   interpreted in `crs_from` (EPSG:4326 by default). Set `crs_from` to
@@ -23,10 +23,10 @@ convert_df_to_sf(df, lon = "lon", lat = "lat", crs_from = 4326, crs_to = 3035)
   [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
   to transform coordinates in a data frame instead.
 
-- lat:
+- y:
 
   Second coordinate column (latitude or projected y; default: "lat"),
-  interpreted in the same `crs_from` as `lon`.
+  interpreted in the same `crs_from` as `x`.
 
 - crs_from:
 

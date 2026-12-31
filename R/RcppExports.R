@@ -113,6 +113,14 @@ hotspot_verified_percent_cpp <- function(gap) {
     .Call('_spatialrisk_hotspot_verified_percent_cpp', PACKAGE = 'spatialrisk', gap)
 }
 
+xy_polygons_cpp <- function(geometry) {
+    .Call('_spatialrisk_xy_polygons_cpp', PACKAGE = 'spatialrisk', geometry)
+}
+
+enclosing_radii_cpp <- function(geometry, centres, metres) {
+    .Call('_spatialrisk_enclosing_radii_cpp', PACKAGE = 'spatialrisk', geometry, centres, metres)
+}
+
 points_in_radius_xy_cpp <- function(x, y, x_centres, y_centres, radius) {
     .Call('_spatialrisk_points_in_radius_xy_cpp', PACKAGE = 'spatialrisk', x, y, x_centres, y_centres, radius)
 }

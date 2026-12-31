@@ -4,19 +4,19 @@
 \alias{map_points_to_cells}
 \title{Map point coordinates to cell indices}
 \usage{
-map_points_to_cells(pts, focal, lon, lat, crs_from, crs_to, r = NULL)
+map_points_to_cells(pts, focal, x, y, crs_from, crs_to, r = NULL)
 }
 \arguments{
 \item{pts}{data.frame with coordinate columns in \code{crs_from}.}
 
 \item{focal}{focal (SpatRaster).}
 
-\item{lon}{Name of the first coordinate column (longitude or projected x),
+\item{x}{Name of the first coordinate column (longitude or projected x),
 interpreted in \code{crs_from}. Coordinates are transformed internally to
 \code{crs_to}; see \code{\link{convert_crs_df}} for data-frame CRS conversion.}
 
-\item{lat}{Name of the second coordinate column (latitude or projected y),
-interpreted in the same \code{crs_from} as \code{lon}.}
+\item{y}{Name of the second coordinate column (latitude or projected y),
+interpreted in the same \code{crs_from} as \code{x}.}
 
 \item{crs_from}{crs from}
 

@@ -32,74 +32,24 @@ metres_in_planar_crs <- function(crs) {
   factor
 }
 
-check_accumulation_polygons <- function(x) {
-  if (!inherits(x, "sf") ||
-      !all(sf::st_geometry_type(x) %in% c("POLYGON", "MULTIPOLYGON")) ||
-      any(!vapply(sf::st_geometry(x), inherits, logical(1), "XY"))) {
+check_accumulation_polygons <- function(x, offset = 0) {
+  if (inherits(x, "sf")) {
+    empty <- match(TRUE, sf::st_is_empty(x))
+    if (!is.na(empty))
+      stop("Missing or empty polygon at row ", offset + empty,
+           ". Polygon geometries must be non-empty and valid.", call. = FALSE)
+  }
+  if (!inherits(x, "sf") || !xy_polygons_cpp(sf::st_geometry(x))) {
     stop("Supply two-dimensional sf POLYGON or MULTIPOLYGON geometries.",
          call. = FALSE)
   }
   if (is.na(sf::st_crs(x)))
     stop("The polygon geometry must have a known projected CRS.", call. = FALSE)
   factor <- metres_in_planar_crs(sf::st_crs(x))
-  if (any(sf::st_is_empty(x)) || !isTRUE(all(sf::st_is_valid(x)))) {
-    stop("Polygon geometries must be non-empty and valid.", call. = FALSE)
-  }
+  invalid <- match(FALSE, sf::st_is_valid(x) %in% TRUE)
+  if (!is.na(invalid))
+    stop("Invalid polygon geometry at row ", offset + invalid, ".", call. = FALSE)
   factor
-}
-
-#' Convert polygons and multipolygons to minimum enclosing disks
-#'
-#' @description Convert each polygon or multipolygon into its minimum
-#'   enclosing disk, represented by a centre point and a radius.
-#'   All non-geometry attributes are retained.
-#' @param x An sf object of valid, non-empty two-dimensional POLYGON or
-#'   MULTIPOLYGON geometries in a suitable projected CRS.
-#' @return An sf POINT object with the input CRS and feature order and an
-#'   `object_radius` column in metres. An existing column of that name is
-#'   not overwritten. A multipolygon is treated as one object.
-#' @details GEOS constructs the minimum bounding circle. Its symmetric
-#'   polygonal rendering is used only to recover its centre; the radius is
-#'   recomputed from all original vertices with a small outward rounding
-#'   guard. The result is a numerical enclosure, not an area-equivalent
-#'   disk. Its centre need not belong to the polygon. Requires the GEOS
-#'   minimum bounding circle operation (GEOS 3.8 or later).
-#' @examples
-#' p <- sf::st_as_sfc(c("POLYGON ((0 0, 20 0, 20 10, 0 10, 0 0))",
-#'                     "POLYGON ((40 0, 50 0, 50 10, 40 10, 40 0))"), crs = 3857)
-#' objects <- sf::st_sf(weight = c(3, 5), geometry = p)
-#' if (utils::compareVersion(sf::sf_extSoftVersion()[["GEOS"]], "3.8.0") >= 0) {
-#'   disks <- polygon_to_disk(objects)
-#'   upper <- concentration_hotspot(disks, "weight", radius = 15,
-#'                                  object_radius = "object_radius", progress = FALSE)
-#'   lower <- radius_sum(upper$hotspots, objects, "weight", radius = 15,
-#'                       progress = FALSE)$radius_sum
-#'   c(lower = lower, upper = upper$hotspots$weight_sum)
-#' }
-#' @export
-polygon_to_disk <- function(x) {
-  if ("object_radius" %in% names(x))
-    stop("`x` already contains an `object_radius` column.", call. = FALSE)
-  factor <- check_accumulation_polygons(x)
-  if (utils::compareVersion(sf::sf_extSoftVersion()[["GEOS"]], "3.8.0") < 0)
-    stop("Minimum enclosing disks require GEOS 3.8 or later.", call. = FALSE)
-  if (!nrow(x)) {
-    sf::st_geometry(x) <- sf::st_sfc(crs = sf::st_crs(x))
-    x$object_radius <- numeric()
-    return(x)
-  }
-  geometry <- sf::st_geometry(x)
-  circles <- sf::st_minimum_bounding_circle(geometry)
-  centre <- sf::st_centroid(circles)
-  xy <- sf::st_coordinates(centre)
-  radii <- vapply(seq_along(geometry), function(i) {
-    vertices <- sf::st_coordinates(sf::st_sfc(geometry[[i]]))[, 1:2, drop = FALSE]
-    d <- sqrt(rowSums((sweep(vertices, 2L, xy[i, ], "-") * factor)^2))
-    max(d) + 32 * .Machine$double.eps * max(1, abs(vertices * factor), d)
-  }, numeric(1))
-  sf::st_geometry(x) <- centre
-  x$object_radius <- radii
-  x
 }
 
 polygon_accumulation <- function(target, reference, weight, radius, progress) {
@@ -144,7 +94,7 @@ polygon_accumulation <- function(target, reference, weight, radius, progress) {
 }
 
 radius_object_sum <- function(targets, reference, target_info, reference_crs,
-                              reference_crs_supplied, lon, lat, value, radius,
+                              reference_crs_supplied, x, y, value, radius,
                               progress, result_col, object_radius) {
   if (!is.numeric(radius) || length(radius) != 1L ||
       !is.finite(radius) || radius <= 0)
@@ -168,7 +118,7 @@ radius_object_sum <- function(targets, reference, target_info, reference_crs,
       stop("`crs_reference` conflicts with the CRS stored in the sf geometry.", call. = FALSE)
     result <- polygon_accumulation(target_info, reference, weight, radius, progress)
   } else {
-    info <- get_coordinate_info(reference, reference_crs, lon, lat,
+    info <- get_coordinate_info(reference, reference_crs, x, y,
                                 reference_crs_supplied, argument = "crs_reference")
     working <- if (!info$geographic) info else target_info
     if (working$geographic)

@@ -18,8 +18,8 @@ test_that("sum of value column obtained from points_within_radius fn is equal to
                                radius = 200,
                                progress = FALSE)
             sum1 <- points_within_radius(Groningen,
-                                         lon_center = uit1$lon,
-                                         lat_center = uit1$lat,
+                                         x_center = uit1$lon,
+                                         y_center = uit1$lat,
                                          radius = 200)$amount
             expect_equal(uit1$radius_sum, sum(sum1))
 
@@ -30,8 +30,8 @@ test_that("sum of value column obtained from points_within_radius fn is equal to
                                radius = 200,
                                progress = FALSE)
             sum2 <- points_within_radius(Groningen,
-                                         lon_center = uit2$lon,
-                                         lat_center = uit2$lat,
+                                         x_center = uit2$lon,
+                                         y_center = uit2$lat,
                                          radius = 200)$amount
             expect_equal(uit2$radius_sum, sum(sum2))
 
@@ -42,8 +42,8 @@ test_that("sum of value column obtained from points_within_radius fn is equal to
                                radius = 200,
                                progress = FALSE)
             sum3 <- points_within_radius(Groningen,
-                                         lon_center = uit3$lon,
-                                         lat_center = uit3$lat,
+                                         x_center = uit3$lon,
+                                         y_center = uit3$lat,
                                          radius = 200)$amount
             expect_equal(uit3$radius_sum, sum(sum3))
           })
@@ -90,10 +90,10 @@ test_that("new radius_sum API accepts named targets and reference arguments", {
   out <- radius_sum(targets = targets,
                     reference = reference,
                     value = "amount",
-                    lon_targets = "x",
-                    lat_targets = "y",
-                    lon_reference = "lon_ref",
-                    lat_reference = "lat_ref",
+                    x_targets = "x",
+                    y_targets = "y",
+                    x_reference = "lon_ref",
+                    y_reference = "lat_ref",
                     radius = 200,
                     progress = FALSE)
 

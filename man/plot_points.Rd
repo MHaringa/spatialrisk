@@ -7,12 +7,14 @@
 plot_points(
   df,
   value = NULL,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs = 4326,
   at = NULL,
   layer_name = NULL,
-  ...
+  ...,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -20,13 +22,13 @@ plot_points(
 
 \item{value}{Optional column used to colour points.}
 
-\item{lon}{First coordinate column (longitude or projected x), interpreted
+\item{x}{First coordinate column (longitude or projected x), interpreted
 in \code{crs} (EPSG:4326 by default). For another input CRS, set \code{crs}
 accordingly, or first use \code{\link{convert_crs_df}} with the source CRS as
 \code{crs_from} and \code{crs_to = 4326} and then use \code{crs = 4326} here.}
 
-\item{lat}{Second coordinate column (latitude or projected y), interpreted
-in the same \code{crs} as \code{lon}. See \code{\link{convert_crs_df}} for CRS conversion.}
+\item{y}{Second coordinate column (latitude or projected y), interpreted
+in the same \code{crs} as \code{x}. See \code{\link{convert_crs_df}} for CRS conversion.}
 
 \item{crs}{Coordinate reference system of the input coordinates.}
 
@@ -35,6 +37,9 @@ in the same \code{crs} as \code{lon}. See \code{\link{convert_crs_df}} for CRS c
 \item{layer_name}{Optional layer name.}
 
 \item{...}{Additional arguments passed to [map_points()].}
+
+\item{lon, lat}{Deprecated aliases for \code{x} and \code{y}. Supplying
+conflicting names for the same coordinate is an error.}
 }
 \value{
 See [map_points()].

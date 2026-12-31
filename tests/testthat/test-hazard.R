@@ -125,7 +125,7 @@ test_that("bilinear extraction matches terra and handles continuous linear surfa
   xy <- terra::xyFromCell(r, seq_len(terra::ncell(r)))
   terra::values(r) <- xy[, 1] + 2 * xy[, 2]
   exposure <- prepare_exposure(data.frame(x = c(10, 15, 20), y = c(10, 15, 20)),
-                                lon = "x", lat = "y", crs = 28992)
+                                x = "x", y = "y", crs = 28992)
   actual <- add_hazard_intensity(exposure, r, method = "bilinear")
   expect_equal(actual$hazard_intensity, c(30, 45, 60))
   expected <- terra::extract(r, sf::st_coordinates(exposure), method = "bilinear")[[1]]

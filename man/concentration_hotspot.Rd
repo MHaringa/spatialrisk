@@ -12,8 +12,8 @@ concentration_hotspot(
   cell_size = 100,
   grid_spacing = 1,
   max_refinement_points = 1500,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs_metric = 3035,
   progress = TRUE,
   method = c("continuous", "observed", "grid"),
@@ -22,7 +22,9 @@ concentration_hotspot(
   crs = 4326,
   object_radius = NULL,
   max_relative_gap = 0,
-  time_limit = Inf
+  time_limit = Inf,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -60,12 +62,12 @@ used for pair-intersection refinement. If the local subset contains more
 points, \code{method = "continuous"} automatically falls back to the grid
 refinement used by \code{method = "grid"}. Default is \code{1500}.}
 
-\item{lon}{A string giving the first coordinate column in \code{data}
+\item{x}{A string giving the first coordinate column in \code{data}
 (longitude or projected x), interpreted in \code{crs}. Default is
 \code{"lon"}.
 Ignored for \code{sf} input.}
 
-\item{lat}{A string giving the second coordinate column in \code{data}
+\item{y}{A string giving the second coordinate column in \code{data}
 (latitude or projected y), interpreted in \code{crs}. Default is
 \code{"lat"}.
 Ignored for \code{sf} input.}
@@ -112,6 +114,9 @@ early stopping.}
 \code{Inf}). A finite budget includes preparation. Even a zero budget
 completes a first feasible evaluation. Projection and indivisible search
 steps can overrun the budget.}
+
+\item{lon, lat}{Deprecated aliases for \code{x} and \code{y}. Supplying
+conflicting names for the same coordinate is an error.}
 }
 \value{
 An object of class \code{hotspot}. The main components are
@@ -287,7 +292,7 @@ rbind(
 projected <- convert_crs_df(portfolio, 4326, 28992,
   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
 projected_hotspot <- concentration_hotspot(projected, "amount",
-  lon = "x", lat = "y", crs = 28992, progress = FALSE)
+  x = "x", y = "y", crs = 28992, progress = FALSE)
 projected_hotspot$hotspots
 
 # A best-effort budget with a requested 1 percent maximum gap.

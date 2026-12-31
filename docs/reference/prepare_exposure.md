@@ -6,7 +6,14 @@ spatial risk modelling.
 ## Usage
 
 ``` r
-prepare_exposure(data, lon = "lon", lat = "lat", crs = 4326)
+prepare_exposure(
+  data,
+  x = "lon",
+  y = "lat",
+  crs = 4326,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
+)
 ```
 
 ## Arguments
@@ -16,7 +23,7 @@ prepare_exposure(data, lon = "lon", lat = "lat", crs = 4326)
   A data.frame or tibble with coordinate columns, or an `sf` object with
   non-empty, two-dimensional POINT geometries.
 
-- lon, lat:
+- x, y:
 
   Names of the input x/longitude and y/latitude columns. Ignored for
   `sf` input.
@@ -26,6 +33,11 @@ prepare_exposure(data, lon = "lon", lat = "lat", crs = 4326)
   CRS of the input coordinates, not a desired output CRS. Defaults to
   EPSG:4326 for tabular input. An `sf` object's stored CRS is used
   automatically; an explicitly supplied conflicting CRS is an error.
+
+- lon, lat:
+
+  Deprecated aliases for `x` and `y`. Supplying conflicting names for
+  the same coordinate is an error.
 
 ## Value
 

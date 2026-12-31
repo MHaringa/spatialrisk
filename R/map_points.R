@@ -7,12 +7,14 @@
 #'   object with non-empty XY POINT geometries.
 #' @param value A string giving the name of the column in \code{data} to be
 #'   visualized. If \code{NULL}, points are mapped without a color variable.
-#' @param lon A string with the name of the first coordinate column (longitude
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param x A string with the name of the first coordinate column (longitude
 #'   or projected x). Default is \code{"lon"}. Coordinates are interpreted in
 #'   \code{crs} (EPSG:4326 by default). Ignored for \code{sf} input.
-#' @param lat A string with the name of the second coordinate column (latitude
+#' @param y A string with the name of the second coordinate column (latitude
 #'   or projected y). Default is \code{"lat"}. Coordinates must use the same
-#'   input \code{crs} as \code{lon}. Ignored for \code{sf} input.
+#'   input \code{crs} as \code{x}. Ignored for \code{sf} input.
 #' @param crs Input CRS as an EPSG code, character definition, or
 #'   \code{sf::st_crs()} object. Defaults to \code{4326} for plain data frames.
 #'   \code{sf} inputs use their geometry CRS automatically; explicit conflicting
@@ -55,12 +57,16 @@
 #' }
 #'
 #' @export
-map_points <- function(data, value = NULL, lon = "lon", lat = "lat",
+map_points <- function(data, value = NULL, x = "lon", y = "lat",
                        crs = 4326, at = NULL, layer_name = NULL, ...,
                        basemaps = c("Esri.WorldGrayCanvas", "OpenStreetMap",
                                     "Esri.WorldImagery"),
                        point_size = 3.5, point_alpha = 0.65,
-                       palette = "viridis") {
+                       palette = "viridis",
+                       lon = lifecycle::deprecated(),
+                       lat = lifecycle::deprecated()) {
+  if (!missing(lon)) x <- coordinate_alias("map_points", x, lon, !missing(x))
+  if (!missing(lat)) y <- coordinate_alias("map_points", y, lat, !missing(y))
 
   if (!requireNamespace("mapview", quietly = TRUE)) {
     stop("mapview is needed for this function to work. Install it via ",
@@ -71,12 +77,12 @@ map_points <- function(data, value = NULL, lon = "lon", lat = "lat",
     stop("`house_icons` is no longer supported; records use circular markers.",
          call. = FALSE)
   }
-  info <- get_coordinate_info(data, crs, lon, lat, !missing(crs), distance = FALSE)
+  info <- get_coordinate_info(data, crs, x, y, !missing(crs), distance = FALSE)
   coordinates <- info$data
-  lon <- info$lon
-  lat <- info$lat
+  x <- info$x
+  y <- info$y
 
-  column_args <- list(lon, lat)
+  column_args <- list(x, y)
   if (!is.null(value)) {
     column_args <- c(column_args, list(value))
   }
@@ -93,13 +99,13 @@ map_points <- function(data, value = NULL, lon = "lon", lat = "lat",
          call. = FALSE)
   }
 
-  if (!all(c(lon, lat) %in% names(coordinates))) {
-    stop("Columns '", lon, "' and/or '", lat, "' not found in `data`.",
+  if (!all(c(x, y) %in% names(coordinates))) {
+    stop("Columns '", x, "' and/or '", y, "' not found in `data`.",
          call. = FALSE)
   }
 
-  if (!is.numeric(coordinates[[lon]]) || !is.numeric(coordinates[[lat]])) {
-    stop(lon, " and ", lat, " must be numeric.", call. = FALSE)
+  if (!is.numeric(coordinates[[x]]) || !is.numeric(coordinates[[y]])) {
+    stop(x, " and ", y, " must be numeric.", call. = FALSE)
   }
 
   if (!is.null(at) && !is.numeric(at)) {
@@ -140,7 +146,7 @@ map_points <- function(data, value = NULL, lon = "lon", lat = "lat",
   }
 
   obj_sf <- if (is.null(info$spatial)) {
-    sf::st_as_sf(coordinates, coords = c(lon, lat), crs = info$crs)
+    sf::st_as_sf(coordinates, coords = c(x, y), crs = info$crs)
   } else data
 
   if (is.null(layer_name)) {

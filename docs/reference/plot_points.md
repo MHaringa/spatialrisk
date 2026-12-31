@@ -8,12 +8,14 @@
 plot_points(
   df,
   value = NULL,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs = 4326,
   at = NULL,
   layer_name = NULL,
-  ...
+  ...,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 ```
 
@@ -27,7 +29,7 @@ plot_points(
 
   Optional column used to colour points.
 
-- lon:
+- x:
 
   First coordinate column (longitude or projected x), interpreted in
   `crs` (EPSG:4326 by default). For another input CRS, set `crs`
@@ -36,10 +38,10 @@ plot_points(
   with the source CRS as `crs_from` and `crs_to = 4326` and then use
   `crs = 4326` here.
 
-- lat:
+- y:
 
   Second coordinate column (latitude or projected y), interpreted in the
-  same `crs` as `lon`. See
+  same `crs` as `x`. See
   [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
   for CRS conversion.
 
@@ -58,6 +60,11 @@ plot_points(
 - ...:
 
   Additional arguments passed to \[map_points()\].
+
+- lon, lat:
+
+  Deprecated aliases for `x` and `y`. Supplying conflicting names for
+  the same coordinate is an error.
 
 ## Value
 

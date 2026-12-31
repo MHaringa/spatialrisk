@@ -4,8 +4,8 @@ concentration_hotspot_indexed <- function(
     value,
     top_n = 1,
     radius = 200,
-    lon = "lon",
-    lat = "lat",
+    x = "lon",
+    y = "lat",
     crs_metric = 3035,
     print_progress = TRUE,
     cell_size = radius,
@@ -13,13 +13,13 @@ concentration_hotspot_indexed <- function(
     crs = 4326
 ) {
   value <- validate_hotspot_value(value)
-  validate_indexed_hotspot_input(data, value, top_n, radius, lon, lat,
+  validate_indexed_hotspot_input(data, value, top_n, radius, x, y,
                                  crs_metric, print_progress, cell_size)
 
   original <- data
   original$ix <- seq_len(nrow(original))
 
-  metric <- hotspot_metric_coordinates(original, crs, crs_metric, lon, lat)
+  metric <- hotspot_metric_coordinates(original, crs, crs_metric, x, y)
 
   remaining_metric <- metric
   candidate_metric <- if (is.null(candidate_rows)) {
@@ -47,14 +47,14 @@ concentration_hotspot_indexed <- function(
       cell_width = cell_size
     )
 
-    center_ll <- convert_crs_df(
+    center_input <- convert_crs_df(
       data.frame(x = best$x, y = best$y),
       crs_from = crs_metric,
       crs_to = crs,
       x_from = "x",
       y_from = "y",
-      x_to = lon,
-      y_to = lat
+      x_to = x,
+      y_to = y
     )
 
     selected <- indexed_points_in_radius_cpp(
@@ -79,12 +79,12 @@ concentration_hotspot_indexed <- function(
     selected_rows[[output_col]] <- best$concentration[1]
 
     hc <- data.frame(
-      lon = center_ll[[lon]][1],
-      lat = center_ll[[lat]][1],
+      x = center_input[[x]][1],
+      y = center_input[[y]][1],
       value_sum = best$concentration[1],
       id = i
     )
-    names(hc)[1:2] <- c(lon, lat)
+    names(hc)[1:2] <- c(x, y)
     names(hc)[names(hc) == "value_sum"] <- output_col
 
     pts_lst[[i]] <- selected_rows
@@ -118,7 +118,7 @@ concentration_hotspot_indexed <- function(
   contributing_points <- do.call(rbind, pts_lst)
   hotspots <- do.call(rbind, conc_lst)
   output <- format_hotspot_output_columns(hotspots, contributing_points, value,
-                                          lon, lat)
+                                          x, y)
   hotspots <- output$hotspots
   contributing_points <- output$contributing_points
   rownames(contributing_points) <- NULL
@@ -133,8 +133,8 @@ concentration_hotspot_indexed <- function(
   attr(lst, "focal") <- NULL
   attr(lst, "threshold") <- NA_real_
   attr(lst, "value") <- value
-  attr(lst, "lon") <- lon
-  attr(lst, "lat") <- lat
+  attr(lst, "lon") <- x
+  attr(lst, "lat") <- y
   attr(lst, "crs_metric") <- crs_metric
   attr(lst, "method") <- "observed"
   class(lst) <- append("hotspot", class(lst))
@@ -142,30 +142,30 @@ concentration_hotspot_indexed <- function(
 }
 
 validate_indexed_hotspot_input <- function(data, value, top_n, radius,
-                                           lon, lat, crs_metric,
+                                           x, y, crs_metric,
                                            print_progress, cell_size) {
   check_input(data, value, top_n, radius, radius, 1)
 
-  column_args <- list(value, lon, lat)
+  column_args <- list(value, x, y)
   if (!all(vapply(column_args, is.character, logical(1))) ||
       !all(vapply(column_args, length, integer(1)) == 1) ||
       any(is.na(unlist(column_args, use.names = FALSE)))) {
     stop("Column arguments must be single non-missing strings.", call. = FALSE)
   }
 
-  if (!all(c(lon, lat, value) %in% names(data))) {
-    stop("`data` must contain columns '", lon, "', '", lat, "', and '",
+  if (!all(c(x, y, value) %in% names(data))) {
+    stop("`data` must contain columns '", x, "', '", y, "', and '",
          value, "'.", call. = FALSE)
   }
 
-  if (!is.numeric(data[[lon]]) || !is.numeric(data[[lat]]) ||
+  if (!is.numeric(data[[x]]) || !is.numeric(data[[y]]) ||
       !is.numeric(data[[value]])) {
-    stop("Columns '", lon, "', '", lat, "', and '", value,
+    stop("Columns '", x, "', '", y, "', and '", value,
          "' must be numeric.", call. = FALSE)
   }
 
-  if (anyNA(data[[lon]]) || anyNA(data[[lat]])) {
-    stop("Longitude and latitude columns must not contain missing values.",
+  if (anyNA(data[[x]]) || anyNA(data[[y]])) {
+    stop("Coordinate columns must not contain missing values.",
          call. = FALSE)
   }
 

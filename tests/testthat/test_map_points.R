@@ -27,7 +27,7 @@ test_that("map_points accepts custom coordinate columns and extra arguments", {
                    y = Groningen$lat[1:5],
                    amount = Groningen$amount[1:5])
 
-  out <- map_points(df, value = "amount", lon = "x", lat = "y",
+  out <- map_points(df, value = "amount", x = "x", y = "y",
                     layer_name = "insured amount", legend = FALSE)
 
   expect_s4_class(out, "mapview")
@@ -94,7 +94,7 @@ test_that("existing low-level mapview styling overrides remain supported", {
   expect_equal(markers$args[[6]]$weight, 1)
   expect_true(all(markers$args[[6]]$fillColor == "#654321"))
   expect_identical(names(formals(map_points))[1:8],
-                   c("data", "value", "lon", "lat", "crs", "at", "layer_name", "..."))
+                   c("data", "value", "x", "y", "crs", "at", "layer_name", "..."))
 })
 
 test_that("point maps validate the explicit styling arguments", {
@@ -117,7 +117,7 @@ test_that("map_points validates inputs", {
   df <- Groningen[1:5, ]
 
   expect_error(map_points(df, value = "missing"), "not found")
-  expect_error(map_points(df, lon = "missing"), "not found")
+  expect_error(map_points(df, x = "missing"), "not found")
   expect_error(map_points(transform(df, lon = as.character(lon))), "numeric")
   expect_error(map_points(df, crs = NA_real_), "EPSG")
   expect_error(map_points(df, at = "high"), "numeric")

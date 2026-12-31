@@ -518,10 +518,10 @@ plot.neighborhood <- function(x,
 
   pts_lst <- vector("list", nrow(x))
   for (i in seq_len(nrow(x))) {
-    pts_lst[[i]] <- points_in_circle(pts0,
-                                     lon_center = x$lon[i],
-                                     lat_center = x$lat[i],
-                                     radius = radius + buffer)
+    pts_lst[[i]] <- points_within_radius(pts0,
+                                        x_center = x$lon[i],
+                                        y_center = x$lat[i],
+                                        radius = radius + buffer)
   }
 
   pts <- do.call(rbind, pts_lst)

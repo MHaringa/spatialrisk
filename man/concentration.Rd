@@ -24,18 +24,18 @@ concentration(
 
 \item{value}{Column name with values to sum.}
 
-\item{lon_sub}{Deprecated. Use \code{lon_targets} instead. Coordinates must
+\item{lon_sub}{Deprecated. Use \code{x_targets} instead. Coordinates must
 be in decimal degrees (EPSG:4326). For another CRS, first use
 \code{\link{convert_crs_df}} with the source CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat_sub}{Deprecated. Use \code{lat_targets} instead. Coordinates must
+\item{lat_sub}{Deprecated. Use \code{y_targets} instead. Coordinates must
 be in decimal degrees (EPSG:4326); see \code{\link{convert_crs_df}} for conversion.}
 
-\item{lon_full}{Deprecated. Use \code{lon_reference} instead. Coordinates
+\item{lon_full}{Deprecated. Use \code{x_reference} instead. Coordinates
 must be in decimal degrees (EPSG:4326). For another CRS, first use
 \code{\link{convert_crs_df}} with the source CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat_full}{Deprecated. Use \code{lat_reference} instead. Coordinates
+\item{lat_full}{Deprecated. Use \code{y_reference} instead. Coordinates
 must be in decimal degrees (EPSG:4326); see \code{\link{convert_crs_df}} for conversion.}
 
 \item{radius}{Radius in meters.}

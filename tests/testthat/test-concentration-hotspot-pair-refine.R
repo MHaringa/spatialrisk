@@ -179,8 +179,8 @@ test_that("continuous pair refinement cache reuses unaffected cells", {
     value = "amount",
     radius = 200,
     cell_size = 100,
-    lon = "lon",
-    lat = "lat",
+    x = "lon",
+    y = "lat",
     crs_metric = 3035
   )
   metric <- convert_crs_df(x, 4326, 3035, "lon", "lat", "x", "y")
@@ -188,7 +188,7 @@ test_that("continuous pair refinement cache reuses unaffected cells", {
     state$focal,
     x,
     list(value = "amount", cell_size = 100, radius = 200,
-         crs_metric = 3035, lon = "lon", lat = "lat")
+         crs_metric = 3035, x = "lon", y = "lat")
   )
   candidate_cells <- spatialrisk:::cells_above_threshold_with_values(
     state$focal,
@@ -234,7 +234,7 @@ test_that("prepared raster cells recover the same local points as a full scan", 
   x$ix <- seq_len(nrow(x))
   state <- spatialrisk:::initialise_terra_hotspot_state(
     x, "amount", radius = 200, cell_size = 100,
-    lon = "lon", lat = "lat", crs_metric = 3035
+    x = "lon", y = "lat", crs_metric = 3035
   )
   metric <- convert_crs_df(x, 4326, 3035, "lon", "lat", "x", "y")
   candidate <- spatialrisk:::top_n_focals(state$focal, n = 1)
@@ -265,7 +265,7 @@ test_that("batched pair refinement matches separate candidate-cell calls", {
   x$ix <- seq_len(nrow(x))
   state <- spatialrisk:::initialise_terra_hotspot_state(
     x, "amount", radius = 200, cell_size = 100,
-    lon = "lon", lat = "lat", crs_metric = 3035
+    x = "lon", y = "lat", crs_metric = 3035
   )
   metric <- convert_crs_df(x, 4326, 3035, "lon", "lat", "x", "y")
   candidate_cells <- spatialrisk:::cells_above_threshold_with_values(

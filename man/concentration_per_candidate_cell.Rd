@@ -14,8 +14,8 @@ concentration_per_candidate_cell(
   cache,
   radius,
   crs_metric,
-  lon,
-  lat
+  x,
+  y
 )
 }
 \arguments{
@@ -36,11 +36,11 @@ selected for refinement in the current iteration.}
 
 \item{crs_metric}{metric CRS used for candidate cell coordinates.}
 
-\item{lon}{Longitude column name in \code{dff}, in decimal degrees (EPSG:4326).
+\item{x}{Longitude column name in \code{dff}, in decimal degrees (EPSG:4326).
 For observations in another CRS, first use \code{\link{convert_crs_df}} with the
 source CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat}{Latitude column name in \code{dff}, in decimal degrees (EPSG:4326).
+\item{y}{Latitude column name in \code{dff}, in decimal degrees (EPSG:4326).
 See \code{\link{convert_crs_df}} for CRS conversion.}
 }
 \description{

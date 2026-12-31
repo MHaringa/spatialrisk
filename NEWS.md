@@ -1,5 +1,19 @@
 # spatialrisk (development version)
 
+* Coordinate selectors are now `x` and `y`, for longitude and latitude or
+  for projected coordinates. Use `x_center` and `y_center` in
+  `points_within_radius()`, and `x_targets`, `y_targets`, `x_reference` and
+  `y_reference` in `radius_sum()`. The former argument names are deprecated:
+  naming one explicitly warns, and conflicting old and new values are errors.
+  Positional calls, default column names (`lon`, `lat`), output column names
+  and CRS defaults are unchanged. `haversine()` remains geographic only.
+
+* **Breaking change:** `polygon_to_disk()` now returns a data frame with
+  `x`, `y` and `object_radius` (metres) by default. Retrieve the input CRS
+  with `attr(disks, "crs")` or use `output = "sf"` for the previous POINT
+  output. Polygon and multipolygon features can now be read from a GeoPackage
+  in batches and written directly to a new GeoPackage with `output = "gpkg"`.
+
 # spatialrisk 0.8.5
 
 * Reduced source and installed package sizes through lossless data

@@ -32,8 +32,8 @@ test_that("multiple centers preserve existing id column", {
 
   out <- points_within_radius(
     df,
-    lon_center = df$lon[1:2],
-    lat_center = df$lat[1:2],
+    x_center = df$lon[1:2],
+    y_center = df$lat[1:2],
     radius = 200
   )
 
@@ -44,8 +44,8 @@ test_that("multiple centers preserve existing id column", {
 })
 
 test_that("missing center returns empty result", {
-  out <- points_within_radius(Groningen, lon_center = NA_real_,
-                              lat_center = 53.24)
+  out <- points_within_radius(Groningen, x_center = NA_real_,
+                              y_center = 53.24)
   expect_equal(nrow(out), 0)
   expect_true("distance_m" %in% names(out))
 })

@@ -7,14 +7,18 @@
 #'
 #' @param data A data.frame with two coordinate columns, or an \code{sf} object
 #'   with non-empty, two-dimensional POINT geometries.
-#' @param lon_center Numeric scalar or vector, first coordinate(s) of the circle
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param lon_center,lat_center Deprecated aliases for \code{x_center} and
+#'   \code{y_center}.
+#' @param x_center Numeric scalar or vector, first coordinate(s) of the circle
 #'   centre(s) (longitude or projected x), in the same \code{crs} as \code{data}.
-#' @param lat_center Numeric scalar or vector, second coordinate(s) of the circle
+#' @param y_center Numeric scalar or vector, second coordinate(s) of the circle
 #'   centre(s) (latitude or projected y), in the same \code{crs} as \code{data}.
-#' @param lon A string with the name of the first coordinate column in
+#' @param x A string with the name of the first coordinate column in
 #'   \code{data} (longitude or projected x), interpreted in \code{crs}.
 #'   Ignored for \code{sf} input, which uses its geometry.
-#' @param lat A string with the name of the second coordinate column in
+#' @param y A string with the name of the second coordinate column in
 #'   \code{data} (latitude or projected y), interpreted in \code{crs}.
 #'   Ignored for \code{sf} input.
 #' @param radius Numeric, circle radius in meters. Default is 200.
@@ -43,8 +47,8 @@
 #' @examples
 #' nearby <- points_within_radius(
 #'   Groningen,
-#'   lon_center = 6.52,
-#'   lat_center = 53.24,
+#'   x_center = 6.52,
+#'   y_center = 53.24,
 #'   radius = 200
 #' )
 #' head(nearby)
@@ -53,8 +57,8 @@
 #' # Query two centres; center_index identifies the corresponding centre.
 #' nearby_centres <- points_within_radius(
 #'   Groningen,
-#'   lon_center = c(6.52, 6.55),
-#'   lat_center = c(53.24, 53.23),
+#'   x_center = c(6.52, 6.55),
+#'   y_center = c(53.24, 53.23),
 #'   radius = 200
 #' )
 #' head(nearby_centres[, c("center_index", "amount", "distance_m")])
@@ -63,47 +67,59 @@
 #' projected <- convert_crs_df(Groningen, 4326, 28992,
 #'   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
 #' points_within_radius(projected, projected$x[1], projected$y[1],
-#'   lon = "x", lat = "y", crs = 28992)
+#'   x = "x", y = "y", crs = 28992)
 #'
 #' points_sf <- sf::st_as_sf(projected, coords = c("x", "y"), crs = 28992)
 #' points_within_radius(points_sf, projected$x[1], projected$y[1])
 #'
 #' @export
-points_within_radius <- function(data, lon_center, lat_center,
-                                 lon = "lon", lat = "lat",
-                                 radius = 200, sort = TRUE, crs = 4326) {
+points_within_radius <- function(data, x_center, y_center,
+                                 x = "lon", y = "lat",
+                                 radius = 200, sort = TRUE, crs = 4326,
+                                 lon_center = lifecycle::deprecated(),
+                                 lat_center = lifecycle::deprecated(),
+                                 lon = lifecycle::deprecated(),
+                                 lat = lifecycle::deprecated()) {
+  if (!missing(lon_center))
+    x_center <- coordinate_alias("points_within_radius", x_center, lon_center, !missing(x_center))
+  if (!missing(lat_center))
+    y_center <- coordinate_alias("points_within_radius", y_center, lat_center, !missing(y_center))
+  if (!missing(lon))
+    x <- coordinate_alias("points_within_radius", x, lon, !missing(x))
+  if (!missing(lat))
+    y <- coordinate_alias("points_within_radius", y, lat, !missing(y))
 
-  info <- get_coordinate_info(data, crs, lon, lat, !missing(crs))
+  info <- get_coordinate_info(data, crs, x, y, !missing(crs))
   coordinates <- info$data
-  lon <- info$lon
-  lat <- info$lat
-  if (!all(c(lon, lat) %in% names(coordinates))) {
-    stop("`data` does not contain columns '", lon, "' and '", lat, "'.",
+  x <- info$x
+  y <- info$y
+  if (!all(c(x, y) %in% names(coordinates))) {
+    stop("`data` does not contain columns '", x, "' and '", y, "'.",
          call. = FALSE)
   }
 
-  if (!is.numeric(coordinates[[lon]]) || !is.numeric(coordinates[[lat]])) {
-    stop(lon, " and ", lat, " must be numeric.", call. = FALSE)
+  if (!is.numeric(coordinates[[x]]) || !is.numeric(coordinates[[y]])) {
+    stop(x, " and ", y, " must be numeric.", call. = FALSE)
   }
 
-  if (!is.numeric(lon_center) || !is.numeric(lat_center)) {
-    stop("`lon_center` and `lat_center` must be numeric.", call. = FALSE)
+  if (!is.numeric(x_center) || !is.numeric(y_center)) {
+    stop("`x_center` and `y_center` must be numeric.", call. = FALSE)
   }
 
-  if (any(is.infinite(c(lon_center, lat_center)))) {
-    stop("`lon_center` and `lat_center` must not contain infinite values.",
+  if (any(is.infinite(c(x_center, y_center)))) {
+    stop("`x_center` and `y_center` must not contain infinite values.",
          call. = FALSE)
   }
 
-  if (length(lon_center) != length(lat_center)) {
-    stop("`lon_center` and `lat_center` must be the same length.",
+  if (length(x_center) != length(y_center)) {
+    stop("`x_center` and `y_center` must be the same length.",
          call. = FALSE)
   }
 
-  if (length(lon_center) < 1) {
-    stop("`lon_center` and `lat_center` must not be empty.", call. = FALSE)
+  if (length(x_center) < 1) {
+    stop("`x_center` and `y_center` must not be empty.", call. = FALSE)
   }
-  reserved <- c("distance_m", if (length(lon_center) > 1L) "center_index")
+  reserved <- c("distance_m", if (length(x_center) > 1L) "center_index")
   if (!is.null(info$spatial) && any(reserved %in% names(data))) {
     stop("sf attributes conflict with output columns: rename 'distance_m' or 'center_index' before querying.",
          call. = FALSE)
@@ -121,25 +137,25 @@ points_within_radius <- function(data, lon_center, lat_center,
 
   df <- distance_coordinates(info)
   centres <- info
-  centres$data <- data.frame(lon = lon_center, lat = lat_center)
-  centres$lon <- "lon"
-  centres$lat <- "lat"
+  centres$data <- data.frame(x = x_center, y = y_center)
+  centres$x <- "x"
+  centres$y <- "y"
   centre_xy <- distance_coordinates(centres)
   if (!info$geographic) {
     incircle <- points_in_radius_xy_cpp(df$x, df$y,
       centre_xy$x, centre_xy$y, radius)
     result <- data[incircle$id, , drop = FALSE]
     result$distance_m <- incircle$distance_m
-    if (length(lon_center) > 1L) result$center_index <- incircle$center_index
+    if (length(x_center) > 1L) result$center_index <- incircle$center_index
     if (sort) result <- result[order(incircle$center_index, incircle$distance_m), , drop = FALSE]
     rownames(result) <- NULL
     return(result)
   }
-  lon_center <- centre_xy$lon
-  lat_center <- centre_xy$lat
+  x_center <- centre_xy$lon
+  y_center <- centre_xy$lat
 
-  if (length(lon_center) > 1) {
-    incircle <- points_in_radius_multi_cpp(df, lat_center, lon_center, radius)
+  if (length(x_center) > 1) {
+    incircle <- points_in_radius_multi_cpp(df, y_center, x_center, radius)
     incircle_df <- data[incircle$id, , drop = FALSE]
     incircle_df$distance_m <- incircle$distance_m
     incircle_df$center_index <- incircle$center_index
@@ -150,7 +166,7 @@ points_within_radius <- function(data, lon_center, lat_center,
     rownames(incircle_df) <- NULL
     incircle_df
   } else {
-    incircle <- points_in_radius_cpp(df, lat_center, lon_center, radius)
+    incircle <- points_in_radius_cpp(df, y_center, x_center, radius)
     incircle_df <- data[incircle$id, , drop = FALSE]
     incircle_df$distance_m <- incircle$distance_m
     if (sort) {

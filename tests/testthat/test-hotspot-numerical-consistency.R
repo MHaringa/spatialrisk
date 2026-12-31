@@ -102,7 +102,7 @@ test_that("grid and forced fallback reconcile in the requested projected CRS", {
       concentration_hotspot(
         portfolio, value = "amount", radius = 200, n_hotspots = 2,
         method = method, max_refinement_points = 1, grid_spacing = 10,
-        crs_metric = crs, lon = "longitude", lat = "latitude", progress = FALSE
+        crs_metric = crs, x = "longitude", y = "latitude", progress = FALSE
       )
     })
     expect_equal(results[[1]]$hotspots, results[[2]]$hotspots)

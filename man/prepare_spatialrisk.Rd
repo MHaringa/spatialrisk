@@ -12,10 +12,12 @@ prepare_spatialrisk(
   value,
   radius = 200,
   cell_size = 100,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs_metric = 3035,
-  crs = 4326
+  crs = 4326,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 
 select_candidates(
@@ -56,11 +58,12 @@ within each radius.}
 \item{cell_size}{Numeric. Size of the raster cells used for the initial
 screening raster.}
 
-\item{lon}{A string giving the first coordinate column in \code{data}
+\item{x}{In \code{prepare_spatialrisk()}, the first coordinate column
 (longitude or projected x), interpreted in \code{crs}.
-Ignored for \code{sf} input.}
+Ignored for \code{sf} input. In the other workflow methods, \code{x}
+is a prepared or screened workflow object.}
 
-\item{lat}{A string giving the second coordinate column in \code{data}
+\item{y}{A string giving the second coordinate column in \code{data}
 (latitude or projected y), interpreted in \code{crs}.
 Ignored for \code{sf} input.}
 
@@ -75,8 +78,8 @@ explicit metre-based calculation CRS appropriate for the study area.}
 \code{sf} input uses its stored CRS automatically; an explicit conflicting
 CRS is an error. This is separate from \code{crs_metric}.}
 
-\item{x}{A prepared spatial-risk workflow object returned by
-`prepare_spatialrisk()` or `select_candidates()`.}
+\item{lon, lat}{Deprecated aliases for \code{x} and \code{y}. Supplying
+conflicting names for the same coordinate is an error.}
 
 \item{grid_spacing}{Numeric. Spacing between candidate grid centres in the
 units of `crs_metric`; for the default metric CRS these units are meters.

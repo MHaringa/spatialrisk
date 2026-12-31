@@ -5,7 +5,7 @@ Map point coordinates to cell indices.
 ## Usage
 
 ``` r
-map_points_to_cells(pts, focal, lon, lat, crs_from, crs_to, r = NULL)
+map_points_to_cells(pts, focal, x, y, crs_from, crs_to, r = NULL)
 ```
 
 ## Arguments
@@ -18,7 +18,7 @@ map_points_to_cells(pts, focal, lon, lat, crs_from, crs_to, r = NULL)
 
   focal (SpatRaster).
 
-- lon:
+- x:
 
   Name of the first coordinate column (longitude or projected x),
   interpreted in `crs_from`. Coordinates are transformed internally to
@@ -26,10 +26,10 @@ map_points_to_cells(pts, focal, lon, lat, crs_from, crs_to, r = NULL)
   [`convert_crs_df`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
   for data-frame CRS conversion.
 
-- lat:
+- y:
 
   Name of the second coordinate column (latitude or projected y),
-  interpreted in the same `crs_from` as `lon`.
+  interpreted in the same `crs_from` as `x`.
 
 - crs_from:
 

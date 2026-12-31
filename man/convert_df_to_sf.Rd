@@ -4,18 +4,18 @@
 \alias{convert_df_to_sf}
 \title{Convert data.frame to simple features (sf) object}
 \usage{
-convert_df_to_sf(df, lon = "lon", lat = "lat", crs_from = 4326, crs_to = 3035)
+convert_df_to_sf(df, x = "lon", y = "lat", crs_from = 4326, crs_to = 3035)
 }
 \arguments{
 \item{df}{data.frame containing coordinate columns in \code{crs_from}.}
 
-\item{lon}{First coordinate column (longitude or projected x; default: "lon"),
+\item{x}{First coordinate column (longitude or projected x; default: "lon"),
 interpreted in \code{crs_from} (EPSG:4326 by default). Set \code{crs_from} to the
 actual source CRS; this function transforms the coordinates internally.
 See \code{\link{convert_crs_df}} to transform coordinates in a data frame instead.}
 
-\item{lat}{Second coordinate column (latitude or projected y; default:
-"lat"), interpreted in the same \code{crs_from} as \code{lon}.}
+\item{y}{Second coordinate column (latitude or projected y; default:
+"lat"), interpreted in the same \code{crs_from} as \code{x}.}
 
 \item{crs_from}{crs of the original coordinate system (default: 4326).}
 

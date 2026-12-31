@@ -254,7 +254,7 @@ test_that("concentration_hotspot accepts custom coordinate columns", {
 
   out <- concentration_hotspot(x, value = "insured", radius = 200,
                                cell_size = 100, grid_spacing = 5,
-                               lon = "x", lat = "y", progress = FALSE)
+                               x = "x", y = "y", progress = FALSE)
 
   expect_s3_class(out, "hotspot")
   expect_equal(attr(out, "method"), "continuous")

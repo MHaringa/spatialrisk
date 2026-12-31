@@ -43,7 +43,7 @@ test_that("summarise_points_by_polygon accepts custom coordinates and output", {
                        insured = c(5, 7))
 
   out <- summarise_points_by_polygon(make_polygons(), points, "insured",
-                                     fun = sum, lon = "x", lat = "y",
+                                     fun = sum, x = "x", y = "y",
                                      output_col = "total_insured")
 
   expect_true("total_insured" %in% names(out))

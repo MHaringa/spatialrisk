@@ -5,7 +5,9 @@
 #'
 #' @param data A data.frame or tibble with coordinate columns, or an \code{sf}
 #'   object with non-empty, two-dimensional POINT geometries.
-#' @param lon,lat Names of the input x/longitude and y/latitude columns.
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param x,y Names of the input x/longitude and y/latitude columns.
 #'   Ignored for \code{sf} input.
 #' @param crs CRS of the input coordinates, not a desired output CRS. Defaults
 #'   to EPSG:4326 for tabular input. An \code{sf} object's stored CRS is used
@@ -44,14 +46,19 @@
 #' projected <- sf::st_transform(exposure, 28992)
 #' prepare_exposure(projected)
 #' @export
-prepare_exposure <- function(data, lon = "lon", lat = "lat", crs = 4326) {
-  checks <- exposure_checks(data, lon, lat, crs, !missing(crs))
+prepare_exposure <- function(data, x = "lon", y = "lat", crs = 4326,
+                             lon = lifecycle::deprecated(),
+                             lat = lifecycle::deprecated()) {
+  if (!missing(lon)) x <- coordinate_alias("prepare_exposure", x, lon, !missing(x))
+  if (!missing(lat)) y <- coordinate_alias("prepare_exposure", y, lat, !missing(y))
+
+  checks <- exposure_checks(data, x, y, crs, !missing(crs))
   stop_exposure_errors(checks$report)
   out <- if (inherits(data, "sf")) data else {
     geometry_name <- "geometry"
     while (geometry_name %in% names(data)) geometry_name <- paste0(".", geometry_name)
     if (nrow(data)) {
-      sf::st_as_sf(as.data.frame(data), coords = c(lon, lat),
+      sf::st_as_sf(as.data.frame(data), coords = c(x, y),
                    crs = checks$crs, remove = FALSE, sf_column_name = geometry_name)
     } else {
       empty <- as.data.frame(data)
@@ -68,7 +75,9 @@ prepare_exposure <- function(data, lon = "lon", lat = "lat", crs = 4326) {
 #' @description Return a machine-readable report without changing the input.
 #'   The checks are shared with \code{prepare_exposure()}.
 #' @param exposure An \code{sf} object or a data.frame to assess.
-#' @param lon,lat Names of the x/longitude and y/latitude columns in tabular
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param x,y Names of the x/longitude and y/latitude columns in tabular
 #'   input. Ignored for \code{sf} input.
 #' @param crs Input CRS for tabular data; EPSG:4326 by default. For \code{sf}
 #'   input, the geometry CRS is used unless a conflicting CRS is supplied.
@@ -95,8 +104,13 @@ prepare_exposure <- function(data, lon = "lon", lat = "lat", crs = 4326) {
 #' report <- check_exposure(portfolio)
 #' report[!report$passed, ]
 #' @export
-check_exposure <- function(exposure, lon = "lon", lat = "lat", crs = 4326) {
-  exposure_checks(exposure, lon, lat, crs, !missing(crs))$report
+check_exposure <- function(exposure, x = "lon", y = "lat", crs = 4326,
+                           lon = lifecycle::deprecated(),
+                           lat = lifecycle::deprecated()) {
+  if (!missing(lon)) x <- coordinate_alias("check_exposure", x, lon, !missing(x))
+  if (!missing(lat)) y <- coordinate_alias("check_exposure", y, lat, !missing(y))
+
+  exposure_checks(exposure, x, y, crs, !missing(crs))$report
 }
 
 #' Assign exposure locations to risk zones
@@ -215,7 +229,7 @@ check_exposure_points <- function(exposure) {
   stop_exposure_errors(exposure_spatial_checks(exposure, "lon", "lat", 4326, FALSE)$report)
 }
 
-exposure_spatial_checks <- function(data, lon, lat, crs, crs_supplied) {
+exposure_spatial_checks <- function(data, x, y, crs, crs_supplied) {
   rows <- list()
   add <- function(check, n, message, passed = n == 0L) {
     rows[[length(rows) + 1L]] <<- data.frame(
@@ -253,17 +267,17 @@ exposure_spatial_checks <- function(data, lon, lat, crs, crs_supplied) {
         "Exposure POINTs must have two coordinates (XY).")
     coordinates <- if (any(xy)) sf::st_coordinates(geometry[xy]) else matrix(numeric(), 0, 2)
   } else {
-    columns_ok <- is.character(lon) && length(lon) == 1L && !is.na(lon) &&
-      is.character(lat) && length(lat) == 1L && !is.na(lat) && lon != lat &&
-      all(c(lon, lat) %in% names(data))
+    columns_ok <- is.character(x) && length(x) == 1L && !is.na(x) &&
+      is.character(y) && length(y) == 1L && !is.na(y) && x != y &&
+      all(c(x, y) %in% names(data))
     add("coordinate_columns", if (columns_ok) 0L else n,
-        "Supply distinct, existing coordinate column names via lon and lat.", columns_ok)
-    numeric_ok <- columns_ok && all(vapply(data[c(lon, lat)], function(x) {
+        "Supply distinct, existing coordinate column names via x and y.", columns_ok)
+    numeric_ok <- columns_ok && all(vapply(data[c(x, y)], function(x) {
       is.numeric(x) && !is.complex(x) && is.null(dim(x))
     }, logical(1)))
     add("coordinate_type", if (numeric_ok) 0L else n,
         "Coordinate columns must be real numeric vectors.", numeric_ok)
-    coordinates <- if (numeric_ok) as.matrix(data[c(lon, lat)]) else matrix(numeric(), 0, 2)
+    coordinates <- if (numeric_ok) as.matrix(data[c(x, y)]) else matrix(numeric(), 0, 2)
   }
   missing <- rowSums(is.na(coordinates)) > 0L
   finite <- rowSums(is.finite(coordinates)) == 2L
@@ -286,8 +300,8 @@ exposure_spatial_checks <- function(data, lon, lat, crs, crs_supplied) {
   list(report = do.call(rbind, rows), crs = input_crs)
 }
 
-exposure_checks <- function(data, lon, lat, crs, crs_supplied) {
-  result <- exposure_spatial_checks(data, lon, lat, crs, crs_supplied)
+exposure_checks <- function(data, x, y, crs, crs_supplied) {
+  result <- exposure_spatial_checks(data, x, y, crs, crs_supplied)
   if (!is.data.frame(data) || any(!result$report$passed[result$report$check == "column_names"])) {
     return(result)
   }

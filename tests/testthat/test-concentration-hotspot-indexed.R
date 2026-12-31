@@ -130,8 +130,8 @@ test_that("indexed_points_in_radius_cpp matches points_within_radius", {
   )
 
   toy$id <- seq_len(nrow(toy))
-  haversine <- points_within_radius(toy, lon_center = toy$lon[1],
-                                    lat_center = toy$lat[1],
+  haversine <- points_within_radius(toy, x_center = toy$lon[1],
+                                    y_center = toy$lat[1],
                                     radius = 110)
 
   expect_equal(sort(observed$ix), sort(haversine$id))

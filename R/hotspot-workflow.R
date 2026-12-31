@@ -15,10 +15,13 @@
 #' @param radius Numeric. Radius of the circle in meters.
 #' @param cell_size Numeric. Size of the raster cells used for the initial
 #'   screening raster.
-#' @param lon A string giving the first coordinate column in \code{data}
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param x In \code{prepare_spatialrisk()}, the first coordinate column
 #'   (longitude or projected x), interpreted in \code{crs}.
-#'   Ignored for \code{sf} input.
-#' @param lat A string giving the second coordinate column in \code{data}
+#'   Ignored for \code{sf} input. In the other workflow methods, \code{x}
+#'   is a prepared or screened workflow object.
+#' @param y A string giving the second coordinate column in \code{data}
 #'   (latitude or projected y), interpreted in \code{crs}.
 #'   Ignored for \code{sf} input.
 #' @param crs Input CRS as an EPSG code, character CRS definition, or
@@ -30,8 +33,6 @@
 #'   projected metre-based input uses its own CRS, while geographic input
 #'   retains \code{3035} (ETRS89 / LAEA Europe). Non-metre input requires an
 #'   explicit metre-based calculation CRS appropriate for the study area.
-#' @param x A prepared spatial-risk workflow object returned by
-#'   `prepare_spatialrisk()` or `select_candidates()`.
 #' @param grid_spacing Numeric. Spacing between candidate grid centres in the
 #'   units of `crs_metric`; for the default metric CRS these units are meters.
 #'   Used for grid-based refinement.
@@ -154,20 +155,27 @@
 #'
 #' @export
 prepare_spatialrisk <- function(data, value, radius = 200, cell_size = 100,
-                                lon = "lon", lat = "lat",
-                                crs_metric = 3035, crs = 4326) {
+                                x = "lon", y = "lat",
+                                crs_metric = 3035, crs = 4326,
+                                lon = lifecycle::deprecated(),
+                                lat = lifecycle::deprecated()) {
+  if (!missing(lon))
+    x <- coordinate_alias("prepare_spatialrisk", x, lon, !missing(x))
+  if (!missing(lat))
+    y <- coordinate_alias("prepare_spatialrisk", y, lat, !missing(y))
+
   args <- list(data = data, value = value, radius = radius, cell_size = cell_size,
-               lon = lon, lat = lat)
+               x = x, y = y)
   if (!missing(crs_metric)) args["crs_metric"] <- list(crs_metric)
   if (!missing(crs)) args["crs"] <- list(crs)
   do.call(prepare_hotspot_workflow, args)
 }
 
 prepare_hotspot_workflow <- function(data, value, radius, cell_size,
-                                     lon, lat, crs_metric = 3035, crs = 4326,
+                                     x, y, crs_metric = 3035, crs = 4326,
                                      rectangle = TRUE) {
   value <- validate_hotspot_value(value)
-  info <- get_coordinate_info(data, crs, lon, lat, !missing(crs))
+  info <- get_coordinate_info(data, crs, x, y, !missing(crs))
   reserved <- c("id", "ix", "distance_m", "data_row", hotspot_sum_column(value))
   if (!is.null(info$spatial) && any(reserved %in% names(info$spatial))) {
     stop("sf column names conflict with hotspot output: ",
@@ -176,10 +184,10 @@ prepare_hotspot_workflow <- function(data, value, radius, cell_size,
          call. = FALSE)
   }
   data <- as.data.frame(info$data)
-  lon <- info$lon
-  lat <- info$lat
+  x <- info$x
+  y <- info$y
   crs_metric <- hotspot_working_crs(info, crs_metric, !missing(crs_metric))
-  check_hotspot_columns(data, value, lon, lat)
+  check_hotspot_columns(data, value, x, y)
   check_hotspot_crs_metric(crs_metric)
   check_hotspot_radius(radius)
   check_hotspot_cell_size(cell_size)
@@ -189,11 +197,11 @@ prepare_hotspot_workflow <- function(data, value, radius, cell_size,
   original$ix <- seq_len(nrow(original))
   # Metric coordinates are stored once so all later distance calculations use
   # Euclidean geometry in the chosen projected CRS.
-  metric <- hotspot_metric_coordinates(original, input_crs, crs_metric, lon, lat)
+  metric <- hotspot_metric_coordinates(original, input_crs, crs_metric, x, y)
   # The prepared object keeps both the rasterised portfolio and the metric
   # points, making the paper workflow reproducible step by step.
   state <- initialise_prepare_hotspot_state(original, value, radius, cell_size,
-                                            lon, lat, crs_metric, input_crs,
+                                            x, y, crs_metric, input_crs,
                                             rectangle = rectangle)
 
   out <- list(
@@ -202,8 +210,11 @@ prepare_hotspot_workflow <- function(data, value, radius, cell_size,
     params = list(
       value = value,
       radius = radius,
-      lon = lon,
-      lat = lat,
+      x = x,
+      y = y,
+      # Retain metadata read by older versions and saved workflows.
+      lon = x,
+      lat = y,
       crs_metric = crs_metric,
       crs = input_crs,
       cell_size = cell_size
@@ -257,8 +268,8 @@ select_candidates.spatialrisk_hotspot_workflow <- function(
     cell_size = p$cell_size,
     grid_precision = grid_spacing,
     max_refinement_points = max_refinement_points,
-    lon = p$lon,
-    lat = p$lat,
+    x = p$x,
+    y = p$y,
     crs_metric = p$crs_metric,
     progress = progress
   )
@@ -288,7 +299,7 @@ select_candidates.spatialrisk_hotspot_workflow <- function(
   state <- x$state
   if (is.null(state)) {
     state <- initialise_prepare_hotspot_state(
-      x$data, p$value, p$radius, p$cell_size, p$lon, p$lat, p$crs_metric,
+      x$data, p$value, p$radius, p$cell_size, p$x, p$y, p$crs_metric,
       hotspot_source_crs(p), rectangle = rectangle
     )
   }
@@ -386,8 +397,8 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
     cell_size = p$cell_size,
     grid_precision = p$grid_spacing,
     max_refinement_points = p$max_refinement_points,
-    lon = p$lon,
-    lat = p$lat,
+    x = p$x,
+    y = p$y,
     crs_metric = p$crs_metric,
     progress = progress
   )
@@ -424,8 +435,8 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
       value = p$value,
       top_n = n_hotspots,
       radius = p$radius,
-      lon = p$lon,
-      lat = p$lat,
+      x = p$x,
+      y = p$y,
       crs_metric = p$crs_metric,
       progress = progress,
       crs = hotspot_source_crs(p)
@@ -440,8 +451,8 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
       value = p$value,
       top_n = n_hotspots,
       radius = p$radius,
-      lon = p$lon,
-      lat = p$lat,
+      x = p$x,
+      y = p$y,
       crs_metric = p$crs_metric,
       print_progress = progress,
       cell_size = p$radius,
@@ -461,8 +472,8 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
       radius = p$radius,
       cell_size = p$cell_size,
       grid_precision = p$grid_spacing,
-      lon = p$lon,
-      lat = p$lat,
+      x = p$x,
+      y = p$y,
       crs_metric = p$crs_metric,
       progress = progress,
       crs = hotspot_source_crs(p)
@@ -480,8 +491,8 @@ optimize_hotspot.spatialrisk_hotspot_workflow <- function(
     grid_precision = p$grid_spacing,
     max_refinement_points = p$max_refinement_points,
     threshold = p$threshold,
-    lon = p$lon,
-    lat = p$lat,
+    x = p$x,
+    y = p$y,
     crs_metric = p$crs_metric,
     progress = progress,
     initial_candidate_cells = x$candidates$cells,
@@ -601,10 +612,10 @@ check_hotspot_threshold <- function(threshold) {
 
 validate_hotspot_search_settings <- function(data, value, top_n, radius,
                                              cell_size, grid_precision,
-                                             max_refinement_points, lon, lat,
+                                             max_refinement_points, x, y,
                                              crs_metric, progress) {
   validate_pair_refine_input(data, value, top_n, radius, cell_size,
-                             grid_precision, max_refinement_points, lon, lat,
+                             grid_precision, max_refinement_points, x, y,
                              crs_metric, progress)
 }
 
@@ -617,6 +628,8 @@ complete_hotspot_workflow_params <- function(params) {
     threshold = NULL
   )
   out <- utils::modifyList(defaults, params)
+  if (is.null(out$x)) out$x <- params$lon
+  if (is.null(out$y)) out$y <- params$lat
   if (is.null(params$grid_spacing) && !is.null(params$grid_precision)) {
     out$grid_spacing <- params$grid_precision
   }
@@ -649,7 +662,7 @@ metric_hotspot_lower_bound <- function(candidate_cells, data, params,
     rep(grid$dy, times = nrow(candidate_cells))
 
   if (is.null(metric)) metric <- hotspot_metric_coordinates(
-    data, hotspot_source_crs(params), params$crs_metric, params$lon, params$lat
+    data, hotspot_source_crs(params), params$crs_metric, params$x, params$y
   )
   ix <- if ("ix" %in% names(metric)) metric$ix else seq_len(nrow(metric))
 
@@ -668,14 +681,14 @@ metric_hotspot_lower_bound <- function(candidate_cells, data, params,
 }
 
 initialise_prepare_hotspot_state <- function(data, value, radius, cell_size,
-                                             lon, lat, crs_metric, crs = 4326,
+                                             x, y, crs_metric, crs = 4326,
                                              rectangle = TRUE) {
   tryCatch(
     initialise_terra_hotspot_state(data, value, radius, cell_size,
-                                   lon, lat, crs_metric, crs,
+                                   x, y, crs_metric, crs,
                                    rectangle = rectangle && hotspot_use_rectangle(data[[value]])),
     error = function(e) {
-      metric_sf <- hotspot_metric_coordinates(data, crs, crs_metric, lon, lat)
+      metric_sf <- hotspot_metric_coordinates(data, crs, crs_metric, x, y)
       terra_crs <- crs_definition(crs_metric)
       spatvctr <- terra::vect(metric_sf, geom = c("x", "y"), crs = terra_crs)
       raster <- hotspot_raster_template(spatvctr, cell_size, terra_crs, radius)

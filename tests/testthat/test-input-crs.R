@@ -11,17 +11,20 @@ input_crs_project <- function(data, crs = 28992) {
   convert_crs_df(data, 4326, crs, "lon", "lat", "x", "y")
 }
 
-test_that("new CRS arguments are appended to preserve positional calls", {
+test_that("coordinate selectors keep their positions and legacy aliases come last", {
   expect_identical(names(formals(points_within_radius)),
-    c("data", "lon_center", "lat_center", "lon", "lat", "radius", "sort", "crs"))
+    c("data", "x_center", "y_center", "x", "y", "radius", "sort", "crs",
+      "lon_center", "lat_center", "lon", "lat"))
   expect_identical(names(formals(radius_sum)),
-    c("targets", "reference", "value", "lon_targets", "lat_targets",
-      "lon_reference", "lat_reference", "radius", "progress", "result_col",
-      "crs_targets", "crs_reference", "crs", "object_radius"))
-  expect_identical(tail(names(formals(concentration_hotspot)), 5),
-    c("grid_precision", "crs", "object_radius", "max_relative_gap", "time_limit"))
-  expect_identical(tail(names(formals(prepare_spatialrisk)), 2),
-    c("crs_metric", "crs"))
+    c("targets", "reference", "value", "x_targets", "y_targets",
+      "x_reference", "y_reference", "radius", "progress", "result_col",
+      "crs_targets", "crs_reference", "crs", "object_radius",
+      "lon_targets", "lat_targets", "lon_reference", "lat_reference"))
+  expect_identical(tail(names(formals(concentration_hotspot)), 7),
+    c("grid_precision", "crs", "object_radius", "max_relative_gap", "time_limit",
+      "lon", "lat"))
+  expect_identical(tail(names(formals(prepare_spatialrisk)), 6),
+    c("x", "y", "crs_metric", "crs", "lon", "lat"))
 })
 
 test_that("explicit EPSG:4326 retains the original distance-call results", {
@@ -44,7 +47,7 @@ test_that("projected radius queries preserve coordinates and use Euclidean dista
       geographic$lon[centres], geographic$lat[centres])
     for (crs in list(28992, "EPSG:28992", sf::st_crs(28992))) {
       actual <- points_within_radius(projected,
-        projected$x[centres], projected$y[centres], lon = "x", lat = "y", crs = crs)
+        projected$x[centres], projected$y[centres], x = "x", y = "y", crs = crs)
       expect_identical(actual$record, expected$record)
       indices <- if (length(centres) > 1L) centres[actual$center_index] else centres
       rows <- match(actual$record, projected$record)
@@ -62,7 +65,7 @@ test_that("projected radius queries preserve coordinates and use Euclidean dista
   }
   empty <- projected[FALSE, ]
   result <- points_within_radius(empty, projected$x[1], projected$y[1],
-    lon = "x", lat = "y", crs = 28992)
+    x = "x", y = "y", crs = 28992)
   expect_equal(nrow(result), 0)
   expect_identical(names(result), c(names(projected), "distance_m"))
 })
@@ -75,16 +78,16 @@ test_that("radius sums accept independent target and reference CRS definitions",
   reference_ll <- convert_crs_df(reference, 3857, 4326)
   expected <- radius_sum(target_ll, reference_ll, "amount", progress = FALSE)
   actual <- radius_sum(targets, reference, "amount",
-    lon_targets = "x", lat_targets = "y", lon_reference = "x", lat_reference = "y",
+    x_targets = "x", y_targets = "y", x_reference = "x", y_reference = "y",
     crs_targets = 28992, crs_reference = "EPSG:3857", progress = FALSE)
   expect_identical(actual$radius_sum, expected$radius_sum)
   expect_identical(actual[, names(targets)], targets)
-  mixed <- radius_sum(targets, source, "amount", lon_targets = "x",
-    lat_targets = "y", crs_targets = sf::st_crs(28992), progress = FALSE)
+  mixed <- radius_sum(targets, source, "amount", x_targets = "x",
+    y_targets = "y", crs_targets = sf::st_crs(28992), progress = FALSE)
   expect_identical(mixed$radius_sum,
     radius_sum(target_ll, source, "amount", progress = FALSE)$radius_sum)
-  reverse <- radius_sum(source, reference, "amount", lon_reference = "x",
-    lat_reference = "y", crs_reference = 3857, progress = FALSE)
+  reverse <- radius_sum(source, reference, "amount", x_reference = "x",
+    y_reference = "y", crs_reference = 3857, progress = FALSE)
   expect_identical(reverse$radius_sum,
     radius_sum(source, reference_ll, "amount", progress = FALSE)$radius_sum)
   expect_identical(reverse[, names(source)], source)
@@ -114,18 +117,18 @@ test_that("all hotspot methods return the input CRS without changing the scorer"
   projected <- input_crs_project(input_crs_portfolio())
   geographic <- transform_input_coordinates(projected, "x", "y", 28992)
   for (method in c("continuous", "observed", "grid")) {
-    expected <- concentration_hotspot(geographic, "amount", lon = "x", lat = "y",
+    expected <- concentration_hotspot(geographic, "amount", x = "x", y = "y",
       n_hotspots = 2, method = method, grid_spacing = 50, crs_metric = 28992,
       progress = FALSE)
-    actual <- concentration_hotspot(projected, "amount", lon = "x", lat = "y",
+    actual <- concentration_hotspot(projected, "amount", x = "x", y = "y",
       crs = 28992, n_hotspots = 2, method = method, grid_spacing = 50,
       progress = FALSE)
     check_input_crs_hotspot(actual, expected, projected)
   }
-  expected <- concentration_hotspot(geographic, "amount", lon = "x", lat = "y",
+  expected <- concentration_hotspot(geographic, "amount", x = "x", y = "y",
     max_refinement_points = 2, grid_spacing = 50, crs_metric = 28992,
     progress = FALSE)
-  actual <- concentration_hotspot(projected, "amount", lon = "x", lat = "y",
+  actual <- concentration_hotspot(projected, "amount", x = "x", y = "y",
     crs = "EPSG:28992", max_refinement_points = 2, grid_spacing = 50,
     progress = FALSE)
   check_input_crs_hotspot(actual, expected, projected)
@@ -135,9 +138,9 @@ test_that("all hotspot methods return the input CRS without changing the scorer"
 test_that("prepared workflows preserve source data through selection and full search", {
   projected <- input_crs_project(input_crs_portfolio())
   geographic <- transform_input_coordinates(projected, "x", "y", 28992)
-  prepared <- prepare_spatialrisk(projected, "amount", lon = "x", lat = "y",
+  prepared <- prepare_spatialrisk(projected, "amount", x = "x", y = "y",
     crs = sf::st_crs(28992))
-  expected <- prepare_spatialrisk(geographic, "amount", lon = "x", lat = "y",
+  expected <- prepare_spatialrisk(geographic, "amount", x = "x", y = "y",
                                   crs_metric = 28992)
   expect_identical(prepared$data[, names(projected)], projected)
   expect_null(prepared$geographic_data)
@@ -197,7 +200,7 @@ test_that("hotspot maps place contributing records and the circle in the input C
   expect_equal(attr(geographic_hotspot, "crs_metric"), 3035)
   hotspots <- list(
     geographic_hotspot,
-    concentration_hotspot(projected, "amount", lon = "x", lat = "y",
+    concentration_hotspot(projected, "amount", x = "x", y = "y",
       crs = 28992, progress = FALSE),
     concentration_hotspot(points, "amount", progress = FALSE)
   )
@@ -222,9 +225,9 @@ test_that("hotspot maps place contributing records and the circle in the input C
 test_that("input CRS does not select a different metric calculation CRS", {
   projected <- input_crs_project(input_crs_portfolio())
   geographic <- transform_input_coordinates(projected, "x", "y", 28992)
-  actual <- concentration_hotspot(projected, "amount", lon = "x", lat = "y",
+  actual <- concentration_hotspot(projected, "amount", x = "x", y = "y",
     crs = 28992, crs_metric = 28992, progress = FALSE)
-  expected <- concentration_hotspot(geographic, "amount", lon = "x", lat = "y",
+  expected <- concentration_hotspot(geographic, "amount", x = "x", y = "y",
     crs_metric = 28992, progress = FALSE)
   check_input_crs_hotspot(actual, expected, projected)
 })

@@ -122,8 +122,8 @@ returns the observations that fall within the selected radius.
 
 known_centre_points <- points_within_radius(
   portfolio,
-  lon_center = 6.5549,
-  lat_center = 53.1942,
+  x_center = 6.5549,
+  y_center = 53.1942,
   radius = 200
 )
 
@@ -202,10 +202,22 @@ risk location.
 
 ## Coordinate systems and sf input
 
-Plain data frames default to longitude/latitude in EPSG:4326. Supply
-`crs` for projected coordinates; no manual conversion to
-longitude/latitude is needed. For example, use Dutch RD coordinates
-(EPSG:28992) directly:
+Use `x` and `y` to select coordinate columns: longitude and latitude for
+a geographic CRS, or Cartesian coordinates for a projected CRS. Plain
+data frames still default to columns named `lon` and `lat` in EPSG:4326.
+Supply `crs` for projected data. Changing a selector does not transform
+coordinates or rename the input columns.
+
+Use `x_center` and `y_center` for the centre in
+[`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md).
+In
+[`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md),
+use `x_targets`, `y_targets`, `x_reference` and `y_reference`. Old
+argument names such as `lon` and `lat` still work with a deprecation
+warning. The geographic-only
+[`haversine()`](https://mharinga.github.io/spatialrisk/reference/haversine.md)
+still takes latitude and longitude in degrees. For example, use Dutch RD
+coordinates (EPSG:28992) directly:
 
 ``` r
 
@@ -215,7 +227,7 @@ projected <- data.frame(
   amount = c(100, 200, 150)
 )
 hotspot <- concentration_hotspot(projected, "amount",
-  lon = "x", lat = "y", crs = 28992, radius = 200)
+  x = "x", y = "y", crs = 28992, radius = 200)
 ```
 
 With `sf` POINT input, the geometry and its CRS are detected

@@ -2,7 +2,7 @@ bounded_fixture <- function() data.frame(x = c(0, 2, 10), y = 0, w = c(8, 9, 7))
 
 bounded_fit <- function(p = bounded_fixture(), ...) {
   concentration_hotspot(p, "w", radius = 1, cell_size = 1,
-    lon = "x", lat = "y", crs = 3035, progress = FALSE, ...)
+    x = "x", y = "y", crs = 3035, progress = FALSE, ...)
 }
 
 test_that("a verified interval can close without the continuous sweep", {
@@ -63,7 +63,7 @@ test_that("only verified membership can increase the achievable value", {
   expect_equal(z$lower, 0)
   expect_length(z$rows, 0)
   f <- concentration_hotspot(data.frame(x, y, w), "w", radius = 200,
-     lon = "x", lat = "y", crs = 3035, max_relative_gap = .01, progress = FALSE)
+     x = "x", y = "y", crs = 3035, max_relative_gap = .01, progress = FALSE)
   expect_equal(f$hotspots$w_sum, 6e6)
   expect_gte(attr(f, "optimization")$upper_bound, 6e6)
   expect_true(is.na(hotspot_verified_gap_cpp(7, 6)))

@@ -9,15 +9,15 @@
 #' @param sub Deprecated. Use \code{targets} in [radius_sum()] instead.
 #' @param full Deprecated. Use \code{reference} in [radius_sum()] instead.
 #' @param value Column name with values to sum.
-#' @param lon_sub Deprecated. Use \code{lon_targets} instead. Coordinates must
+#' @param lon_sub Deprecated. Use \code{x_targets} instead. Coordinates must
 #'   be in decimal degrees (EPSG:4326). For another CRS, first use
 #'   \code{\link{convert_crs_df}} with the source CRS as \code{crs_from} and \code{crs_to = 4326}.
-#' @param lat_sub Deprecated. Use \code{lat_targets} instead. Coordinates must
+#' @param lat_sub Deprecated. Use \code{y_targets} instead. Coordinates must
 #'   be in decimal degrees (EPSG:4326); see \code{\link{convert_crs_df}} for conversion.
-#' @param lon_full Deprecated. Use \code{lon_reference} instead. Coordinates
+#' @param lon_full Deprecated. Use \code{x_reference} instead. Coordinates
 #'   must be in decimal degrees (EPSG:4326). For another CRS, first use
 #'   \code{\link{convert_crs_df}} with the source CRS as \code{crs_from} and \code{crs_to = 4326}.
-#' @param lat_full Deprecated. Use \code{lat_reference} instead. Coordinates
+#' @param lat_full Deprecated. Use \code{y_reference} instead. Coordinates
 #'   must be in decimal degrees (EPSG:4326); see \code{\link{convert_crs_df}} for conversion.
 #' @param radius Radius in meters.
 #' @param display_progress Deprecated. Use \code{progress} in
@@ -42,8 +42,8 @@ concentration <- function(sub, full, value,
   value <- deparse(substitute(value))
 
   radius_sum(targets = sub, reference = full, value = value,
-             lon_targets = lon_sub, lat_targets = lat_sub,
-             lon_reference = lon_full, lat_reference = lat_full,
+             x_targets = lon_sub, y_targets = lat_sub,
+             x_reference = lon_full, y_reference = lat_full,
              radius = radius, progress = display_progress,
              result_col = result_col)
 }
@@ -81,10 +81,10 @@ points_in_circle <- function(data, lon_center, lat_center, lon = lon, lat = lat,
   lat <- deparse(substitute(lat))
 
   points_within_radius(data = data,
-                       lon_center = lon_center,
-                       lat_center = lat_center,
-                       lon = lon,
-                       lat = lat,
+                       x_center = lon_center,
+                       y_center = lat_center,
+                       x = lon,
+                       y = lat,
                        radius = radius,
                        sort = sort)
 }
@@ -96,12 +96,14 @@ points_in_circle <- function(data, lon_center, lat_center, lon = lon, lat = lat,
 #'
 #' @param df Deprecated. Use \code{data} instead.
 #' @param value Optional column used to colour points.
-#' @param lon First coordinate column (longitude or projected x), interpreted
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param x First coordinate column (longitude or projected x), interpreted
 #'   in \code{crs} (EPSG:4326 by default). For another input CRS, set \code{crs}
 #'   accordingly, or first use \code{\link{convert_crs_df}} with the source CRS as
 #'   \code{crs_from} and \code{crs_to = 4326} and then use \code{crs = 4326} here.
-#' @param lat Second coordinate column (latitude or projected y), interpreted
-#'   in the same \code{crs} as \code{lon}. See \code{\link{convert_crs_df}} for CRS conversion.
+#' @param y Second coordinate column (latitude or projected y), interpreted
+#'   in the same \code{crs} as \code{x}. See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param crs Coordinate reference system of the input coordinates.
 #' @param at Optional break points passed to [map_points()].
 #' @param layer_name Optional layer name.
@@ -111,10 +113,15 @@ points_in_circle <- function(data, lon_center, lat_center, lon = lon, lat = lat,
 #'
 #' @export
 #' @keywords internal
-plot_points <- function(df, value = NULL, lon = "lon", lat = "lat",
-                        crs = 4326, at = NULL, layer_name = NULL, ...) {
+plot_points <- function(df, value = NULL, x = "lon", y = "lat",
+                        crs = 4326, at = NULL, layer_name = NULL, ...,
+                        lon = lifecycle::deprecated(),
+                        lat = lifecycle::deprecated()) {
+  if (!missing(lon)) x <- coordinate_alias("plot_points", x, lon, !missing(x))
+  if (!missing(lat)) y <- coordinate_alias("plot_points", y, lat, !missing(y))
+
   lifecycle::deprecate_warn("0.8.0", "plot_points()", "map_points()")
-  map_points(data = df, value = value, lon = lon, lat = lat, crs = crs,
+  map_points(data = df, value = value, x = x, y = y, crs = crs,
              at = at, layer_name = layer_name, ...)
 }
 
@@ -193,10 +200,12 @@ points_to_polygon <- function(sf_map, df, oper, crs = 4326,
 #' @param radius Deprecated wrapper argument.
 #' @param cell_size Deprecated wrapper argument.
 #' @param grid_precision Deprecated wrapper argument.
-#' @param lon Deprecated wrapper argument. Longitude column in decimal degrees
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param x Deprecated wrapper argument. Longitude column in decimal degrees
 #'   (EPSG:4326). For data in another CRS, first use \code{\link{convert_crs_df}} with the
 #'   source CRS as \code{crs_from} and \code{crs_to = 4326}.
-#' @param lat Deprecated wrapper argument. Latitude column in decimal degrees
+#' @param y Deprecated wrapper argument. Latitude column in decimal degrees
 #'   (EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.
 #' @param crs_metric Deprecated wrapper argument.
 #' @param print_progress Deprecated wrapper argument.
@@ -207,9 +216,16 @@ points_to_polygon <- function(sf_map, df, oper, crs = 4326,
 #' @keywords internal
 find_highest_concentration <- function(df, value, top_n = 1, radius = 200,
                                        cell_size = 100, grid_precision = 1,
-                                       lon = "lon", lat = "lat",
+                                       x = "lon", y = "lat",
                                        crs_metric = 3035,
-                                       print_progress = TRUE) {
+                                       print_progress = TRUE,
+                                       lon = lifecycle::deprecated(),
+                                       lat = lifecycle::deprecated()) {
+  if (!missing(lon))
+    x <- coordinate_alias("find_highest_concentration", x, lon, !missing(x))
+  if (!missing(lat))
+    y <- coordinate_alias("find_highest_concentration", y, lat, !missing(y))
+
   lifecycle::deprecate_warn("0.8.0", "find_highest_concentration()",
                             "concentration_hotspot()")
 
@@ -219,7 +235,7 @@ find_highest_concentration <- function(df, value, top_n = 1, radius = 200,
   concentration_hotspot(data = df, value = value, n_hotspots = top_n,
                         radius = radius, cell_size = cell_size,
                         grid_spacing = grid_precision,
-                        lon = lon, lat = lat,
+                        x = x, y = y,
                         crs_metric = crs_metric,
                         progress = print_progress)
 }

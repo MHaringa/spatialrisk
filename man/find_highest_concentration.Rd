@@ -11,10 +11,12 @@ find_highest_concentration(
   radius = 200,
   cell_size = 100,
   grid_precision = 1,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs_metric = 3035,
-  print_progress = TRUE
+  print_progress = TRUE,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 }
 \arguments{
@@ -30,16 +32,19 @@ find_highest_concentration(
 
 \item{grid_precision}{Deprecated wrapper argument.}
 
-\item{lon}{Deprecated wrapper argument. Longitude column in decimal degrees
+\item{x}{Deprecated wrapper argument. Longitude column in decimal degrees
 (EPSG:4326). For data in another CRS, first use \code{\link{convert_crs_df}} with the
 source CRS as \code{crs_from} and \code{crs_to = 4326}.}
 
-\item{lat}{Deprecated wrapper argument. Latitude column in decimal degrees
+\item{y}{Deprecated wrapper argument. Latitude column in decimal degrees
 (EPSG:4326). See \code{\link{convert_crs_df}} for CRS conversion.}
 
 \item{crs_metric}{Deprecated wrapper argument.}
 
 \item{print_progress}{Deprecated wrapper argument.}
+
+\item{lon, lat}{Deprecated aliases for \code{x} and \code{y}. Supplying
+conflicting names for the same coordinate is an error.}
 }
 \value{
 See [concentration_hotspot()].

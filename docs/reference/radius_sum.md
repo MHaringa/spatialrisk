@@ -10,17 +10,21 @@ radius_sum(
   targets,
   reference,
   value,
-  lon_targets = "lon",
-  lat_targets = "lat",
-  lon_reference = "lon",
-  lat_reference = "lat",
+  x_targets = "lon",
+  y_targets = "lat",
+  x_reference = "lon",
+  y_reference = "lat",
   radius = 200,
   progress = TRUE,
   result_col = "radius_sum",
   crs_targets = 4326,
   crs_reference = 4326,
   crs = 4326,
-  object_radius = NULL
+  object_radius = NULL,
+  lon_targets = lifecycle::deprecated(),
+  lat_targets = lifecycle::deprecated(),
+  lon_reference = lifecycle::deprecated(),
+  lat_reference = lifecycle::deprecated()
 )
 ```
 
@@ -42,22 +46,22 @@ radius_sum(
 
   A string giving the name of the column in \`reference\` to be summed.
 
-- lon_targets:
+- x_targets:
 
   A string naming the first target coordinate column (longitude or
   projected x), in `crs_targets`. Default is `"lon"`.
 
-- lat_targets:
+- y_targets:
 
   A string naming the second target coordinate column (latitude or
   projected y), in `crs_targets`. Default is `"lat"`.
 
-- lon_reference:
+- x_reference:
 
   A string naming the first reference coordinate column (longitude or
   projected x), in `crs_reference`. Default is `"lon"`.
 
-- lat_reference:
+- y_reference:
 
   A string naming the second reference coordinate column (latitude or
   projected y), in `crs_reference`. Default is `"lat"`.
@@ -101,6 +105,15 @@ radius_sum(
   reference row order, or the name of a numeric reference column. `NULL`
   (default) or all zero uses the original point calculation. Do not
   supply this argument with polygonal reference objects.
+
+- lon_targets, lat_targets:
+
+  Deprecated aliases for `x_targets` and `y_targets`. Conflicting
+  selectors for the same coordinate are an error.
+
+- lon_reference, lat_reference:
+
+  Deprecated aliases for `x_reference` and `y_reference`.
 
 ## Value
 
@@ -159,8 +172,8 @@ radius_sum(targets, reference, value = "amount", radius = 100,
 # Targets and reference points can use different input CRS definitions.
 projected <- convert_crs_df(targets, 4326, 28992,
   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
-radius_sum(projected, reference, "amount", lon_targets = "x",
-  lat_targets = "y", crs_targets = 28992, progress = FALSE)
+radius_sum(projected, reference, "amount", x_targets = "x",
+  y_targets = "y", crs_targets = 28992, progress = FALSE)
 #>   location        x        y radius_sum
 #> 1       p1 233450.2 581424.6         45
 #> 2       p2 233440.1 581376.6         30

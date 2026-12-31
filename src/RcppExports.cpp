@@ -447,6 +447,30 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// xy_polygons_cpp
+bool xy_polygons_cpp(Rcpp::List geometry);
+RcppExport SEXP _spatialrisk_xy_polygons_cpp(SEXP geometrySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type geometry(geometrySEXP);
+    rcpp_result_gen = Rcpp::wrap(xy_polygons_cpp(geometry));
+    return rcpp_result_gen;
+END_RCPP
+}
+// enclosing_radii_cpp
+Rcpp::NumericVector enclosing_radii_cpp(Rcpp::List geometry, Rcpp::NumericMatrix centres, double metres);
+RcppExport SEXP _spatialrisk_enclosing_radii_cpp(SEXP geometrySEXP, SEXP centresSEXP, SEXP metresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type geometry(geometrySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type centres(centresSEXP);
+    Rcpp::traits::input_parameter< double >::type metres(metresSEXP);
+    rcpp_result_gen = Rcpp::wrap(enclosing_radii_cpp(geometry, centres, metres));
+    return rcpp_result_gen;
+END_RCPP
+}
 // points_in_radius_xy_cpp
 Rcpp::DataFrame points_in_radius_xy_cpp(Rcpp::NumericVector x, Rcpp::NumericVector y, Rcpp::NumericVector x_centres, Rcpp::NumericVector y_centres, double radius);
 RcppExport SEXP _spatialrisk_points_in_radius_xy_cpp(SEXP xSEXP, SEXP ySEXP, SEXP x_centresSEXP, SEXP y_centresSEXP, SEXP radiusSEXP) {
@@ -572,6 +596,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_spatialrisk_hotspot_verified_cells_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_cells_cpp, 8},
     {"_spatialrisk_hotspot_verified_gap_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_gap_cpp, 2},
     {"_spatialrisk_hotspot_verified_percent_cpp", (DL_FUNC) &_spatialrisk_hotspot_verified_percent_cpp, 1},
+    {"_spatialrisk_xy_polygons_cpp", (DL_FUNC) &_spatialrisk_xy_polygons_cpp, 1},
+    {"_spatialrisk_enclosing_radii_cpp", (DL_FUNC) &_spatialrisk_enclosing_radii_cpp, 3},
     {"_spatialrisk_points_in_radius_xy_cpp", (DL_FUNC) &_spatialrisk_points_in_radius_xy_cpp, 5},
     {"_spatialrisk_points_in_radius_cpp", (DL_FUNC) &_spatialrisk_points_in_radius_cpp, 5},
     {"_spatialrisk_points_in_radius_multi_cpp", (DL_FUNC) &_spatialrisk_points_in_radius_multi_cpp, 5},

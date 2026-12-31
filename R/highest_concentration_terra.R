@@ -43,11 +43,13 @@
 #'   refinement used by \code{method = "grid"}. Default is \code{1500}.
 #' @param top_n Deprecated. Use \code{n_hotspots} instead.
 #' @param grid_precision Deprecated. Use \code{grid_spacing} instead.
-#' @param lon A string giving the first coordinate column in \code{data}
+#' @param lon,lat Deprecated aliases for \code{x} and \code{y}. Supplying
+#'   conflicting names for the same coordinate is an error.
+#' @param x A string giving the first coordinate column in \code{data}
 #'   (longitude or projected x), interpreted in \code{crs}. Default is
 #'   \code{"lon"}.
 #'   Ignored for \code{sf} input.
-#' @param lat A string giving the second coordinate column in \code{data}
+#' @param y A string giving the second coordinate column in \code{data}
 #'   (latitude or projected y), interpreted in \code{crs}. Default is
 #'   \code{"lat"}.
 #'   Ignored for \code{sf} input.
@@ -247,7 +249,7 @@
 #' projected <- convert_crs_df(portfolio, 4326, 28992,
 #'   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
 #' projected_hotspot <- concentration_hotspot(projected, "amount",
-#'   lon = "x", lat = "y", crs = 28992, progress = FALSE)
+#'   x = "x", y = "y", crs = 28992, progress = FALSE)
 #' projected_hotspot$hotspots
 #'
 #' # A best-effort budget with a requested 1 percent maximum gap.
@@ -264,7 +266,7 @@
 concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
                                   cell_size = 100, grid_spacing = 1,
                                   max_refinement_points = 1500,
-                                  lon = "lon", lat = "lat",
+                                  x = "lon", y = "lat",
                                   crs_metric = 3035,
                                   progress = TRUE,
                                   method = c("continuous", "observed",
@@ -272,7 +274,13 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
                                   top_n = lifecycle::deprecated(),
                                   grid_precision = lifecycle::deprecated(),
                                   crs = 4326, object_radius = NULL,
-                                  max_relative_gap = 0, time_limit = Inf) {
+                                  max_relative_gap = 0, time_limit = Inf,
+                                  lon = lifecycle::deprecated(),
+                                  lat = lifecycle::deprecated()) {
+  if (!missing(lon))
+    x <- coordinate_alias("concentration_hotspot", x, lon, !missing(x))
+  if (!missing(lat))
+    y <- coordinate_alias("concentration_hotspot", y, lat, !missing(y))
 
   requested <- !missing(max_relative_gap) || !missing(time_limit)
   if (requested) start <- proc.time()[["elapsed"]]
@@ -303,7 +311,7 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
              call. = FALSE)
       check_hotspot_progress(progress)
       hotspot_progress(progress, "Searching with verified optimality bounds.")
-      info <- get_coordinate_info(data, crs, lon, lat, !missing(crs))
+      info <- get_coordinate_info(data, crs, x, y, !missing(crs))
       sizes <- if (!is.null(object_radius)) object_radii(object_radius, data)
       if (any(sizes > 0)) {
         if (info$geographic && missing(crs_metric))
@@ -315,7 +323,7 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
       }
       legacy_args <- list(data = data, value = value, n_hotspots = n_hotspots,
         radius = radius, cell_size = cell_size, grid_spacing = grid_spacing,
-        max_refinement_points = max_refinement_points, lon = lon, lat = lat,
+        max_refinement_points = max_refinement_points, x = x, y = y,
         method = method, progress = progress, object_radius = sizes)
       if (!missing(crs)) legacy_args["crs"] <- list(crs)
       if (!missing(crs_metric)) legacy_args["crs_metric"] <- list(crs_metric)
@@ -327,7 +335,7 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
   if (!is.null(object_radius)) {
     object_radius <- object_radii(object_radius, data)
     if (any(object_radius > 0)) {
-      info <- get_coordinate_info(data, crs, lon, lat, !missing(crs))
+      info <- get_coordinate_info(data, crs, x, y, !missing(crs))
       if (info$geographic && missing(crs_metric)) {
         stop("For geographic disk input specify a suitable projected `crs_metric`, or project the input first.",
              call. = FALSE)
@@ -340,7 +348,7 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
   # Keep the user-facing function as a thin wrapper so the paper workflow can
   # be inspected through the exported preparation, screening, and optimisation steps.
   prepare_args <- list(data = data, value = value, radius = radius,
-                        lon = lon, lat = lat, cell_size = cell_size)
+                        x = x, y = y, cell_size = cell_size)
   if (!missing(crs)) prepare_args["crs"] <- list(crs)
   if (!missing(crs_metric)) prepare_args["crs_metric"] <- list(crs_metric)
   prepare_args$rectangle <- identical(method, "continuous")
@@ -352,7 +360,7 @@ concentration_hotspot <- function(data, value, n_hotspots = 1, radius = 200,
 }
 
 concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
-                                        grid_precision, lon, lat, crs_metric,
+                                        grid_precision, x, y, crs_metric,
                                         progress, crs = 4326) {
 
   pts_lst <- vector("list", top_n)
@@ -363,7 +371,7 @@ concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
 
   data$ix <- seq_len(nrow(data))
   state <- initialise_terra_hotspot_state(data, value, radius, cell_size,
-                                          lon, lat, crs_metric, crs)
+                                          x, y, crs_metric, crs)
 
   for (i in seq_len(top_n)){
     hotspot_progress(progress, "Hotspot ", i, " of ", top_n,
@@ -381,8 +389,8 @@ concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
       concentration_cache = conc_db,
       radius = radius,
       crs_metric = crs_metric,
-      lon = lon,
-      lat = lat,
+      x = x,
+      y = y,
       crs = crs
     )
 
@@ -411,8 +419,8 @@ concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
         state = state,
         selected_points = pic,
         value = value,
-        lon = lon,
-        lat = lat,
+        x = x,
+        y = y,
         crs_metric = crs_metric,
         threshold_candidates = candidate$threshold_candidates,
         refined_candidates = candidate$refined_candidates,
@@ -438,8 +446,8 @@ concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
     focal = state$focal,
     threshold = candidate$threshold,
     value = value,
-    lon = lon,
-    lat = lat,
+    x = x,
+    y = y,
     crs_metric = crs_metric
   )
   attr(out, "method") <- "grid"
@@ -447,19 +455,19 @@ concentration_hotspot_terra <- function(data, value, top_n, radius, cell_size,
 }
 
 validate_terra_hotspot_input <- function(data, value, top_n, radius, cell_size,
-                                         grid_precision, lon, lat, crs_metric,
+                                         grid_precision, x, y, crs_metric,
                                          progress) {
   check_input(data, value, top_n, radius, cell_size, grid_precision)
-  check_hotspot_columns(data, value, lon, lat)
+  check_hotspot_columns(data, value, x, y)
   check_hotspot_crs_metric(crs_metric)
   check_hotspot_progress(progress)
   invisible(NULL)
 }
 
 initialise_terra_hotspot_state <- function(data, value, radius, cell_size,
-                                           lon, lat, crs_metric, crs = 4326,
+                                           x, y, crs_metric, crs = 4326,
                                            rectangle = FALSE) {
-  metric_sf <- hotspot_metric_coordinates(data, crs, crs_metric, lon, lat)
+  metric_sf <- hotspot_metric_coordinates(data, crs, crs_metric, x, y)
   terra_crs <- crs_definition(crs_metric)
   spatvctr <- terra::vect(metric_sf, geom = c("x", "y"), crs = terra_crs)
   raster <- hotspot_raster_template(spatvctr, cell_size, terra_crs, radius)
@@ -523,10 +531,10 @@ hotspot_raster_geometry <- function(raster) {
 refine_terra_hotspot_candidate <- function(focal, data, value, cell_size,
                                            grid_precision, threshold_cache,
                                            concentration_cache, radius,
-                                           crs_metric, lon, lat, metric = NULL,
+                                           crs_metric, x, y, metric = NULL,
                                            crs = 4326, incumbent = NULL) {
   if (is.null(metric)) {
-    metric <- hotspot_metric_coordinates(data, crs, crs_metric, lon, lat)
+    metric <- hotspot_metric_coordinates(data, crs, crs_metric, x, y)
   }
   top_focals <- top_n_focals(focal, n = 5)
   threshold_candidates <- metric_grid_candidates(
@@ -574,7 +582,7 @@ refine_terra_hotspot_candidate <- function(focal, data, value, cell_size,
     hotspot$x[1], hotspot$y[1], metric$x, metric$y, metric[[value]],
     as.integer(metric$ix), radius, radius
   )
-  hotspot <- convert_crs_df(hotspot, crs_metric, crs, "x", "y", lon, lat)
+  hotspot <- convert_crs_df(hotspot, crs_metric, crs, "x", "y", x, y)
 
   list(
     hotspot = hotspot,
@@ -594,23 +602,23 @@ metric_grid_candidates <- function(candidate_cells, metric, value, size,
   )
 }
 
-hotspot_contributing_points <- function(data, hotspot, radius, lon, lat) {
+hotspot_contributing_points <- function(data, hotspot, radius, x, y) {
   points_within_radius(data,
-                       lon_center = hotspot[[lon]][1],
-                       lat_center = hotspot[[lat]][1],
-                       lon = lon,
-                       lat = lat,
+                       x_center = hotspot[[x]][1],
+                       y_center = hotspot[[y]][1],
+                       x = x,
+                       y = y,
                        radius = radius)
 }
 
-update_terra_hotspot_state <- function(state, selected_points, value, lon, lat,
+update_terra_hotspot_state <- function(state, selected_points, value, x, y,
                                        crs_metric, threshold_candidates,
                                        refined_candidates, threshold_cache,
                                        concentration_cache, radius, crs = 4326) {
   state$spatvctr <- state$spatvctr[
     !state$spatvctr$ix %in% selected_points$ix,
   ]
-  affected_cells <- map_points_to_cells(selected_points, state$focal, lon, lat,
+  affected_cells <- map_points_to_cells(selected_points, state$focal, x, y,
                                         crs, crs_metric, r = radius)
   threshold_cache <- update_hotspot_cache(threshold_candidates,
                                           threshold_cache,
@@ -619,7 +627,7 @@ update_terra_hotspot_state <- function(state, selected_points, value, lon, lat,
                                               concentration_cache,
                                               affected_cells)
 
-  cells <- map_points_to_cells(selected_points, state$focal, lon, lat, crs,
+  cells <- map_points_to_cells(selected_points, state$focal, x, y, crs,
                                crs_metric)
   extent <- terra::ext(state$raster, cells)
   state$rasterized <- update_rasterize(state$rasterized, extent,
@@ -635,17 +643,17 @@ update_terra_hotspot_state <- function(state, selected_points, value, lon, lat,
 }
 
 empty_hotspot_cache <- function() {
-  data.frame(lon = vector("numeric"),
-             lat = vector("numeric"),
+  data.frame(x = vector("numeric"),
+             y = vector("numeric"),
              concentration = vector("numeric"),
              cell = vector("integer"))
 }
 
 new_hotspot_object <- function(hotspots, contributing_points, radius,
-                               rasterized, focal, threshold, value, lon, lat,
+                               rasterized, focal, threshold, value, x, y,
                                crs_metric) {
   output <- format_hotspot_output_columns(hotspots, contributing_points, value,
-                                          lon, lat)
+                                          x, y)
   hotspots <- output$hotspots
   contributing_points <- output$contributing_points
   rownames(hotspots) <- NULL
@@ -659,8 +667,8 @@ new_hotspot_object <- function(hotspots, contributing_points, radius,
   attr(out, "focal") <- focal
   attr(out, "threshold") <- threshold
   attr(out, "value") <- value
-  attr(out, "lon") <- lon
-  attr(out, "lat") <- lat
+  attr(out, "lon") <- x
+  attr(out, "lat") <- y
   attr(out, "crs_metric") <- crs_metric
   class(out) <- append("hotspot", class(out))
   out
@@ -778,8 +786,8 @@ plot.hotspot <- function(x, type = c("concentration", "focal",
   threshold <- attr(x, "threshold")
   radius <- attr(x, "radius")
   value <- attr(x, "value")
-  lon <- attr(x, "lon")
-  lat <- attr(x, "lat")
+  x_col <- attr(x, "lon")
+  y_col <- attr(x, "lat")
   crs_metric <- attr(x, "crs_metric")
   input_crs <- attr(x, "crs", exact = TRUE)
   if (is.null(input_crs)) input_crs <- 4326
@@ -816,11 +824,11 @@ plot.hotspot <- function(x, type = c("concentration", "focal",
 
   if (type == "concentration") {
     disks <- !is.null(attr(x, "object_radius_column"))
-    check_hotspot_plot_data(hotspots, contributing_points, value, lon, lat,
+    check_hotspot_plot_data(hotspots, contributing_points, value, x_col, y_col,
                             radius, crs_metric, disks)
 
-    cw <- convert_df_to_sf(hotspots, lon, lat, input_crs, crs_metric)
-    mpv <- convert_df_to_sf(contributing_points, lon, lat, input_crs, crs_metric)
+    cw <- convert_df_to_sf(hotspots, x_col, y_col, input_crs, crs_metric)
+    mpv <- convert_df_to_sf(contributing_points, x_col, y_col, input_crs, crs_metric)
     point_style <- hotspot_plot_size(contributing_points[[value]],
       contributing_points$id, point_size, size_by)
     highlighted <- hotspot_plot_highlights(contributing_points[[value]],
@@ -949,16 +957,16 @@ hotspot_progress <- function(progress, ...) {
   invisible(NULL)
 }
 
-check_hotspot_columns <- function(data, value, lon, lat) {
-  column_args <- list(value = value, lon = lon, lat = lat)
+check_hotspot_columns <- function(data, value, x, y) {
+  column_args <- list(value = value, x = x, y = y)
   if (!all(vapply(column_args, is.character, logical(1))) ||
       !all(vapply(column_args, length, integer(1)) == 1) ||
       any(is.na(unlist(column_args, use.names = FALSE)))) {
     stop("Column arguments must be single non-missing strings.", call. = FALSE)
   }
 
-  required <- c(lon, lat, value)
-  if (value %in% setdiff(c("x", "y"), c(lon, lat))) {
+  required <- c(x, y, value)
+  if (value %in% setdiff(c("x", "y"), c(x, y))) {
     stop("The value column conflicts with internal coordinate names 'x'/'y'. Rename the value column before hotspot optimisation.",
          call. = FALSE)
   }
@@ -977,8 +985,8 @@ check_hotspot_columns <- function(data, value, lon, lat) {
          paste(numeric_cols, collapse = ", "), call. = FALSE)
   }
 
-  if (anyNA(data[[lon]]) || anyNA(data[[lat]])) {
-    stop("Longitude and latitude columns must not contain missing values.",
+  if (anyNA(data[[x]]) || anyNA(data[[y]])) {
+    stop("Coordinate columns must not contain missing values.",
          call. = FALSE)
   }
 
@@ -1019,7 +1027,7 @@ hotspot_sum_column <- function(value) {
 }
 
 format_hotspot_output_columns <- function(hotspots, contributing_points,
-                                          value, lon, lat) {
+                                          value, x, y) {
   output_col <- hotspot_sum_column(value)
 
   if ("concentration" %in% names(hotspots)) {
@@ -1031,11 +1039,11 @@ format_hotspot_output_columns <- function(hotspots, contributing_points,
       "data_row"
   }
 
-  hotspots <- hotspot_reorder_columns(hotspots, c("id", lon, lat,
+  hotspots <- hotspot_reorder_columns(hotspots, c("id", x, y,
                                                   output_col))
   contributing_points <- hotspot_reorder_columns(
     contributing_points,
-    c("id", "data_row", lon, lat)
+    c("id", "data_row", x, y)
   )
 
   list(hotspots = hotspots, contributing_points = contributing_points)
@@ -1059,8 +1067,8 @@ check_hotspot_output_name_conflicts <- function(data, output_col) {
   invisible(NULL)
 }
 
-check_hotspot_plot_data <- function(hotspots, contributing_points, value, lon,
-                                    lat, radius, crs_metric, disks = FALSE) {
+check_hotspot_plot_data <- function(hotspots, contributing_points, value, x,
+                                    y, radius, crs_metric, disks = FALSE) {
   if (!is.data.frame(hotspots) || nrow(hotspots) == 0L) {
     stop("`x` does not contain hotspot centres to plot.", call. = FALSE)
   }
@@ -1070,8 +1078,8 @@ check_hotspot_plot_data <- function(hotspots, contributing_points, value, lon,
   }
 
   output_col <- hotspot_sum_column(value)
-  required_hotspots <- c(lon, lat, output_col, "id")
-  required_points <- c(lon, lat, value, output_col, "id")
+  required_hotspots <- c(x, y, output_col, "id")
+  required_points <- c(x, y, value, output_col, "id")
   if (inherits(hotspots, "sf")) required_hotspots <- c(output_col, "id")
   if (inherits(contributing_points, "sf")) required_points <- c(value, output_col, "id")
   if (!all(required_hotspots %in% names(hotspots))) {

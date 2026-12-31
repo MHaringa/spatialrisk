@@ -7,7 +7,14 @@ are shared with
 ## Usage
 
 ``` r
-check_exposure(exposure, lon = "lon", lat = "lat", crs = 4326)
+check_exposure(
+  exposure,
+  x = "lon",
+  y = "lat",
+  crs = 4326,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
+)
 ```
 
 ## Arguments
@@ -16,7 +23,7 @@ check_exposure(exposure, lon = "lon", lat = "lat", crs = 4326)
 
   An `sf` object or a data.frame to assess.
 
-- lon, lat:
+- x, y:
 
   Names of the x/longitude and y/latitude columns in tabular input.
   Ignored for `sf` input.
@@ -25,6 +32,11 @@ check_exposure(exposure, lon = "lon", lat = "lat", crs = 4326)
 
   Input CRS for tabular data; EPSG:4326 by default. For `sf` input, the
   geometry CRS is used unless a conflicting CRS is supplied.
+
+- lon, lat:
+
+  Deprecated aliases for `x` and `y`. Supplying conflicting names for
+  the same coordinate is an error.
 
 ## Value
 

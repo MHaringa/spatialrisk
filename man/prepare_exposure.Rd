@@ -4,18 +4,28 @@
 \alias{prepare_exposure}
 \title{Prepare point exposure data}
 \usage{
-prepare_exposure(data, lon = "lon", lat = "lat", crs = 4326)
+prepare_exposure(
+  data,
+  x = "lon",
+  y = "lat",
+  crs = 4326,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
+)
 }
 \arguments{
 \item{data}{A data.frame or tibble with coordinate columns, or an \code{sf}
 object with non-empty, two-dimensional POINT geometries.}
 
-\item{lon, lat}{Names of the input x/longitude and y/latitude columns.
+\item{x, y}{Names of the input x/longitude and y/latitude columns.
 Ignored for \code{sf} input.}
 
 \item{crs}{CRS of the input coordinates, not a desired output CRS. Defaults
 to EPSG:4326 for tabular input. An \code{sf} object's stored CRS is used
 automatically; an explicitly supplied conflicting CRS is an error.}
+
+\item{lon, lat}{Deprecated aliases for \code{x} and \code{y}. Supplying
+conflicting names for the same coordinate is an error.}
 }
 \value{
 An \code{sf} POINT object in the input CRS, with an

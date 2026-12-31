@@ -211,7 +211,7 @@ concentration_disk_hotspot <- function(info, value, object_radius, n_hotspots,
                                        radius, cell_size, grid_spacing, limit,
                                        working_crs, progress, method) {
   data <- info$data
-  check_hotspot_columns(data, value, info$lon, info$lat)
+  check_hotspot_columns(data, value, info$x, info$y)
   check_hotspot_radius(radius)
   check_hotspot_cell_size(cell_size)
   check_hotspot_progress(progress)
@@ -256,9 +256,9 @@ concentration_disk_hotspot <- function(info, value, object_radius, n_hotspots,
     if (!length(rows) && i < n_hotspots)
       stop("The selected lattice centre covers no objects; use a finer grid.", call. = FALSE)
     centre <- data.frame(fit$x / factor, fit$y / factor)
-    names(centre) <- c(info$lon, info$lat)
+    names(centre) <- c(info$x, info$y)
     if (!isTRUE(info$crs == working_crs)) {
-      centre <- transform_input_coordinates(centre, info$lon, info$lat,
+      centre <- transform_input_coordinates(centre, info$x, info$y,
                                              working_crs, info$crs)
     }
     centre$concentration <- fit$value
@@ -273,12 +273,12 @@ concentration_disk_hotspot <- function(info, value, object_radius, n_hotspots,
     live <- live[!live %in% rows]
   }
   out <- new_hotspot_object(do.call(rbind, centres), do.call(rbind, contributors),
-    radius, NULL, NULL, NA_real_, value, info$lon, info$lat, working_crs)
+    radius, NULL, NULL, NA_real_, value, info$x, info$y, working_crs)
   attr(out, "method") <- method
   attr(out, "refinement_methods") <- refinement
   attr(out, "object_radius_column") <- output_radius
   attr(out, "disk_diagnostics") <- diagnostic
   hotspot_result_in_input_crs(out, list(
-    params = list(lon = info$lon, lat = info$lat, crs = info$crs),
+    params = list(x = info$x, y = info$y, crs = info$crs),
     spatial_input = info$spatial))
 }

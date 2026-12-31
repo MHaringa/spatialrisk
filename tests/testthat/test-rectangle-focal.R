@@ -77,7 +77,7 @@ test_that("first-stage rectangle and second-stage point bounds retain exact hits
   at <- terra::cellFromXY(state$raster, cbind(exact$x, exact$y))
   expect_true(at %in% hotspot_focal_candidates(state, exact$concentration)$cell)
   fit <- concentration_hotspot(xy, "w", radius = r, cell_size = 55.25,
-                                lon = "x", lat = "y", crs = 3035,
+                                x = "x", y = "y", crs = 3035,
                                 progress = FALSE)
   expect_equal(fit$hotspots$w_sum, exact$concentration)
   expect_identical(attr(fit, "refinement_methods"), "pair_intersections")

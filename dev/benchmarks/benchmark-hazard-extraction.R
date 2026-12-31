@@ -17,7 +17,7 @@ benchmark_hazard_extraction <- function(sizes = c(100000L, 1000000L)) {
       y = 580000 + (rows %/% 1000 %% 1000 + 0.5) * 10,
       sum_insured = rep(100000, n), currency = "EUR")
     preparation <- system.time(exposure <- prepare_exposure(
-      data, lon = "x", lat = "y", crs = 28992))["elapsed"]
+      data, x = "x", y = "y", crs = 28992))["elapsed"]
     extraction <- system.time(result <- add_hazard_intensity(exposure, hazard))["elapsed"]
     stopifnot(nrow(result) == n, all(result$hazard_intensity == 0.5),
       sum(result$sum_insured) == n * 100000,

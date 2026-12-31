@@ -13,8 +13,8 @@
 <link rel="manifest" href="site.webmanifest">
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Inter-0.4.10/font.css" rel="stylesheet">
-<link href="deps/Google_Sans_Code-0.4.10/font.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Inter-0.5.0/font.css" rel="stylesheet">
+<link href="deps/Google_Sans_Code-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="index.html">spatialrisk</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.5.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -142,8 +142,8 @@
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">known_centre_points</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/points_within_radius.html">points_within_radius</a></span><span class="op">(</span></span>
 <span>  <span class="va">portfolio</span>,</span>
-<span>  lon_center <span class="op">=</span> <span class="fl">6.5549</span>,</span>
-<span>  lat_center <span class="op">=</span> <span class="fl">53.1942</span>,</span>
+<span>  x_center <span class="op">=</span> <span class="fl">6.5549</span>,</span>
+<span>  y_center <span class="op">=</span> <span class="fl">53.1942</span>,</span>
 <span>  radius <span class="op">=</span> <span class="fl">200</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -198,7 +198,8 @@
 <div class="section level2">
 <h2 id="coordinate-systems-and-sf-input">Coordinate systems and sf input<a class="anchor" aria-label="anchor" href="#coordinate-systems-and-sf-input"></a>
 </h2>
-<p>Plain data frames default to longitude/latitude in EPSG:4326. Supply <code>crs</code> for projected coordinates; no manual conversion to longitude/latitude is needed. For example, use Dutch RD coordinates (EPSG:28992) directly:</p>
+<p>Use <code>x</code> and <code>y</code> to select coordinate columns: longitude and latitude for a geographic CRS, or Cartesian coordinates for a projected CRS. Plain data frames still default to columns named <code>lon</code> and <code>lat</code> in EPSG:4326. Supply <code>crs</code> for projected data. Changing a selector does not transform coordinates or rename the input columns.</p>
+<p>Use <code>x_center</code> and <code>y_center</code> for the centre in <code><a href="reference/points_within_radius.html">points_within_radius()</a></code>. In <code><a href="reference/radius_sum.html">radius_sum()</a></code>, use <code>x_targets</code>, <code>y_targets</code>, <code>x_reference</code> and <code>y_reference</code>. Old argument names such as <code>lon</code> and <code>lat</code> still work with a deprecation warning. The geographic-only <code><a href="reference/haversine.html">haversine()</a></code> still takes latitude and longitude in degrees. For example, use Dutch RD coordinates (EPSG:28992) directly:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">projected</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">230000</span>, <span class="fl">230030</span>, <span class="fl">230060</span><span class="op">)</span>,</span>
@@ -206,7 +207,7 @@
 <span>  amount <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">200</span>, <span class="fl">150</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">hotspot</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/concentration_hotspot.html">concentration_hotspot</a></span><span class="op">(</span><span class="va">projected</span>, <span class="st">"amount"</span>,</span>
-<span>  lon <span class="op">=</span> <span class="st">"x"</span>, lat <span class="op">=</span> <span class="st">"y"</span>, crs <span class="op">=</span> <span class="fl">28992</span>, radius <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
+<span>  x <span class="op">=</span> <span class="st">"x"</span>, y <span class="op">=</span> <span class="st">"y"</span>, crs <span class="op">=</span> <span class="fl">28992</span>, radius <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
 <p>With <code>sf</code> POINT input, the geometry and its CRS are detected automatically:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">points_sf</span> <span class="op">&lt;-</span> <span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">projected</span>, coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">28992</span><span class="op">)</span></span>

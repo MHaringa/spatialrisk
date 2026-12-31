@@ -163,7 +163,7 @@ test_that("polygon_to_disk encloses every vertex, preserving CRS and attributes"
     "POLYGON ((100000 400000, 100000.01 400000, 100000.01 400000.04, 100000 400000))",
     "POLYGON ((200000 400000, 202000 400000, 202000 402000, 200000 402000, 200000 400000))"
   ))
-  d <- spatialrisk::polygon_to_disk(p)
+  d <- spatialrisk::polygon_to_disk(p, output = "sf", progress = FALSE)
   expect_true(all(sf::st_geometry_type(d) == "POINT"))
   expect_equal(nrow(d), nrow(p))
   expect_equal(sf::st_crs(d), sf::st_crs(p))
@@ -208,7 +208,7 @@ test_that("polygon bounds can coincide or leave a genuine gap", {
   p <- object_polygons(c("POLYGON ((-10 -1, 10 -1, 10 1, -10 1, -10 -1))",
                          "POLYGON ((-10 5, 10 5, 10 7, -10 7, -10 5))"), c(5, 11))
   pts <- suppressWarnings(sf::st_point_on_surface(p))
-  disks <- polygon_to_disk(p)
+  disks <- polygon_to_disk(p, output = "sf", progress = FALSE)
   for (r in c(1, 4)) {
     a <- concentration_hotspot(pts, "weight", radius = r, cell_size = r / 2,
                                grid_spacing = r / 2, progress = FALSE)

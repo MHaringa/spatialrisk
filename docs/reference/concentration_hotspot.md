@@ -23,8 +23,8 @@ concentration_hotspot(
   cell_size = 100,
   grid_spacing = 1,
   max_refinement_points = 1500,
-  lon = "lon",
-  lat = "lat",
+  x = "lon",
+  y = "lat",
   crs_metric = 3035,
   progress = TRUE,
   method = c("continuous", "observed", "grid"),
@@ -33,7 +33,9 @@ concentration_hotspot(
   crs = 4326,
   object_radius = NULL,
   max_relative_gap = 0,
-  time_limit = Inf
+  time_limit = Inf,
+  lon = lifecycle::deprecated(),
+  lat = lifecycle::deprecated()
 )
 ```
 
@@ -87,13 +89,13 @@ concentration_hotspot(
   points, `method = "continuous"` automatically falls back to the grid
   refinement used by `method = "grid"`. Default is `1500`.
 
-- lon:
+- x:
 
   A string giving the first coordinate column in `data` (longitude or
   projected x), interpreted in `crs`. Default is `"lon"`. Ignored for
   `sf` input.
 
-- lat:
+- y:
 
   A string giving the second coordinate column in `data` (latitude or
   projected y), interpreted in `crs`. Default is `"lat"`. Ignored for
@@ -160,6 +162,11 @@ concentration_hotspot(
   finite budget includes preparation. Even a zero budget completes a
   first feasible evaluation. Projection and indivisible search steps can
   overrun the budget.
+
+- lon, lat:
+
+  Deprecated aliases for `x` and `y`. Supplying conflicting names for
+  the same coordinate is an error.
 
 ## Value
 
@@ -362,7 +369,7 @@ rbind(
 projected <- convert_crs_df(portfolio, 4326, 28992,
   x_from = "lon", y_from = "lat", x_to = "x", y_to = "y")
 projected_hotspot <- concentration_hotspot(projected, "amount",
-  lon = "x", lat = "y", crs = 28992, progress = FALSE)
+  x = "x", y = "y", crs = 28992, progress = FALSE)
 projected_hotspot$hotspots
 #>   id        x        y amount_sum
 #> 1  1 233277.7 579333.1       1315

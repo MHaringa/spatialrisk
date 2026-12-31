@@ -8,7 +8,7 @@ test_that("a sub-metre radius cannot cover four diagonally separated records", {
     z <- indexed_points_in_radius_cpp(0, 0, p$x, p$y, p$w, 1:5, r, r)
     expect_equal(z$ix, 1L)
     fit <- concentration_hotspot(p, "w", radius = r, cell_size = r / 2,
-                 grid_spacing = r / 4, lon = "x", lat = "y", crs = 3035,
+                 grid_spacing = r / 4, x = "x", y = "y", crs = 3035,
                  progress = FALSE)
     expect_equal(attr(fit, "refinement_methods"), "pair_intersections")
     expect_equal(fit$hotspots$w_sum, 2e6)
