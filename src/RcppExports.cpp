@@ -96,19 +96,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// block_loop_cpp
-Rcpp::DataFrame block_loop_cpp(Rcpp::DataFrame sub, Rcpp::DataFrame ref, double radius);
-RcppExport SEXP _spatialrisk_block_loop_cpp(SEXP subSEXP, SEXP refSEXP, SEXP radiusSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::DataFrame >::type sub(subSEXP);
-    Rcpp::traits::input_parameter< Rcpp::DataFrame >::type ref(refSEXP);
-    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
-    rcpp_result_gen = Rcpp::wrap(block_loop_cpp(sub, ref, radius));
-    return rcpp_result_gen;
-END_RCPP
-}
 // concentration_loop_xy_cpp
 Rcpp::DataFrame concentration_loop_xy_cpp(Rcpp::DataFrame sub, Rcpp::DataFrame ref, double radius, bool display_progress);
 RcppExport SEXP _spatialrisk_concentration_loop_xy_cpp(SEXP subSEXP, SEXP refSEXP, SEXP radiusSEXP, SEXP display_progressSEXP) {
@@ -574,7 +561,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_spatialrisk_disk_cell_bounds_cpp", (DL_FUNC) &_spatialrisk_disk_cell_bounds_cpp, 5},
     {"_spatialrisk_disk_sweep_cpp", (DL_FUNC) &_spatialrisk_disk_sweep_cpp, 4},
     {"_spatialrisk_concentration_loop_cpp", (DL_FUNC) &_spatialrisk_concentration_loop_cpp, 5},
-    {"_spatialrisk_block_loop_cpp", (DL_FUNC) &_spatialrisk_block_loop_cpp, 3},
     {"_spatialrisk_concentration_loop_xy_cpp", (DL_FUNC) &_spatialrisk_concentration_loop_xy_cpp, 4},
     {"_spatialrisk_concentration_loop_cpp2", (DL_FUNC) &_spatialrisk_concentration_loop_cpp2, 3},
     {"_spatialrisk_indexed_grid_best_cpp", (DL_FUNC) &_spatialrisk_indexed_grid_best_cpp, 9},

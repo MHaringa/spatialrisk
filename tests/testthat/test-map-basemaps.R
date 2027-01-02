@@ -222,19 +222,3 @@ test_that("interactive choropleths expose the same basemaps and allow overrides"
   expect_identical(map_basemap_controls(custom)[[1]],
                    c("Esri.WorldImagery", "OpenStreetMap"))
 })
-
-test_that("legacy Leaflet plots use the first provider initially", {
-  skip_if_not_installed("leaflet")
-  providers <- c("Esri.WorldGrayCanvas", "OpenStreetMap", "Esri.WorldImagery")
-  for (method in c("plot.conc", "plot.neighborhood")) {
-    defaults <- eval(formals(get(method))$providers)
-    expect_identical(defaults, providers)
-    map <- add_providers_to_map(leaflet::leaflet(), defaults)
-    expect_identical(map_basemap_providers(map$map), providers)
-    expect_identical(map$used_providers, providers)
-    hidden <- map_basemap_calls(map$map, "hideGroup")[[1]]$args[[1]]
-    expect_identical(hidden, providers[-1])
-  }
-  fallback <- add_providers_to_map(leaflet::leaflet(), NULL)
-  expect_identical(fallback$used_providers, "OpenStreetMap")
-})

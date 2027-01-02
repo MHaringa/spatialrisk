@@ -61,19 +61,23 @@
 <!-- badges: start -->
 
 <!-- badges: end -->
-<p><code>spatialrisk</code> provides tools for fixed-radius spatial aggregation and concentration analysis in R. The package is aimed at applied workflows in which point-level values must be aggregated locally, for example to identify exposure concentration hotspots under a chosen radius.</p>
-<p>The central question is practical: given a portfolio of point locations with associated values, which locations have the largest total value within a circle of fixed radius? Mathematically, this is a weighted fixed-radius circle-placement problem from computational geometry, applied here to spatial exposure data. Insurance concentration analysis is one natural application, but the same building blocks can be used for other weighted point data analysed within fixed-distance neighbourhoods.</p>
+<p><code>spatialrisk</code> provides tools for fixed-radius spatial aggregation and concentration analysis in R. The package supports efficient calculations on spatial point data, including local aggregation, hotspot detection, and polygon-based summaries. Applications include insurance exposure analysis and other settings where spatial concentrations of weighted observations are of interest.</p>
+<p>A central problem is to determine where the largest total value can be captured within a circle of a given radius. Mathematically, this is a weighted fixed-radius circle-placement problem from computational geometry. The package provides tools both for evaluating concentrations around specified locations and for identifying locations of maximum concentration.</p>
 <div class="section level2">
 <h2 id="main-operations">Main operations<a class="anchor" aria-label="anchor" href="#main-operations"></a>
 </h2>
-<p>The package is intentionally focused on a small set of operations.</p>
+<p>The package focuses on four main operations:</p>
 <ol style="list-style-type: decimal">
-<li>fixed-radius calculations: identify points and compute sums within a radius;</li>
-<li>hotspot detection: find locations with maximum local concentration;</li>
-<li>polygon-based summaries and reporting: aggregate point exposures to reporting areas;</li>
-<li>supporting spatial data and utilities for reproducible workflows.</li>
+<li>
+<strong>Fixed-radius aggregation:</strong> identify points and calculate weighted sums within a specified radius.</li>
+<li>
+<strong>Hotspot detection:</strong> identify locations with maximum spatial concentration.</li>
+<li>
+<strong>Polygon-based aggregation:</strong> summarise point-level values within geographic reporting areas.</li>
+<li>
+<strong>Spatial utilities:</strong> support efficient and reproducible spatial analysis workflows.</li>
 </ol>
-<p>These operations are composable building blocks for applied concentration analyses rather than a prescribed business process or a general spatial modelling framework.</p>
+<p>These operations can be combined to support different analytical workflows without imposing a particular application or modelling framework. Core distance and aggregation routines are implemented in C++ via Rcpp.</p>
 </div>
 <div class="section level2">
 <h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
@@ -83,12 +87,12 @@
 <span></span>
 <span><span class="co"># Development version</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"MHaringa/spatialrisk"</span><span class="op">)</span></span></code></pre></div>
-<p>The package includes example address-level data for Groningen. The column <code>amount</code> represents an example value attached to each location. The parameter choices in the examples are illustrative; in practice, the relevant radius, value column, and reporting boundaries depend on the analytical question.</p>
+<p>The package includes an example dataset of spatial point observations in Groningen, the Netherlands. Each observation has geographic coordinates and an associated value (<code>amount</code>). The dataset is used throughout the examples to demonstrate spatial aggregation and concentration analysis.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/mharinga/spatialrisk" class="external-link">spatialrisk</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">portfolio</span> <span class="op">&lt;-</span> <span class="va">Groningen</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">portfolio</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lon"</span>, <span class="st">"lat"</span>, <span class="st">"amount"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">points</span> <span class="op">&lt;-</span> <span class="va">Groningen</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">points</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lon"</span>, <span class="st">"lat"</span>, <span class="st">"amount"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 6 × 3</span></span>
 <span><span class="co">#&gt;     lon   lat amount</span></span>
 <span><span class="co">#&gt;   &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;</span></span>
@@ -102,13 +106,12 @@
 <div class="section level2">
 <h2 id="find-the-largest-concentration">Find the largest concentration<a class="anchor" aria-label="anchor" href="#find-the-largest-concentration"></a>
 </h2>
-<p><code><a href="reference/concentration_hotspot.html">concentration_hotspot()</a></code> searches for the centre of a fixed-radius circle with the largest aggregated value. In an insurance setting this can be used to identify local portfolio concentrations under a chosen analytical radius.</p>
+<p><code><a href="reference/concentration_hotspot.html">concentration_hotspot()</a></code> searches for the centre of a fixed-radius circle that maximises the sum of values contained within it. By default, the centre is not restricted to the observed point locations.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hotspot</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/concentration_hotspot.html">concentration_hotspot</a></span><span class="op">(</span></span>
-<span>  <span class="va">portfolio</span>,</span>
+<span>  <span class="va">points</span>,</span>
 <span>  value <span class="op">=</span> <span class="st">"amount"</span>,</span>
 <span>  radius <span class="op">=</span> <span class="fl">200</span>,</span>
-<span>  cell_size <span class="op">=</span> <span class="fl">100</span>,</span>
 <span>  progress <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
@@ -120,12 +123,16 @@
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;   id      lon      lat amount_sum</span></span>
 <span><span class="co">#&gt; 1  1 6.547318 53.23659      64438</span></span></code></pre></div>
-<p>The result contains the selected centre coordinates and the corresponding summed value, named from <code>value</code>; for example <code>amount_sum</code>. The contributing observations are stored in <code>hotspot$contributing_points</code>.</p>
+<p><code>hotspot$hotspots</code> gives the centre coordinates and the sum of the selected values (<code>amount_sum</code> here). For large local subsets, the search can fall back to a grid, which does not guarantee a global optimum.</p>
 </div>
 <div class="section level2">
 <h2 id="inspect-and-evaluate-local-concentrations">Inspect and evaluate local concentrations<a class="anchor" aria-label="anchor" href="#inspect-and-evaluate-local-concentrations"></a>
 </h2>
-<p>The lower-level radius functions support inspection and custom workflows. The hotspot object already stores the observations that contribute to the selected concentration.</p>
+<p>Beyond identifying the largest concentration, <code>spatialrisk</code> provides functions for inspecting contributing observations and evaluating local concentrations at specified locations.</p>
+<div class="section level3">
+<h3 id="inspect-contributing-observations">Inspect contributing observations<a class="anchor" aria-label="anchor" href="#inspect-contributing-observations"></a>
+</h3>
+<p>The hotspot result contains the observations contributing to the identified concentration.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">hotspot</span><span class="op">$</span><span class="va">contributing_points</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"data_row"</span>, <span class="st">"lon"</span>, <span class="st">"lat"</span>,</span>
 <span>                                     <span class="st">"amount"</span>, <span class="st">"amount_sum"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -138,10 +145,14 @@
 <span><span class="co">#&gt; 6  1       19 6.544724 53.23646    411      64438</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">hotspot</span><span class="op">$</span><span class="va">contributing_points</span><span class="op">$</span><span class="va">amount</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 64438</span></span></code></pre></div>
-<p>For a known or externally specified centre, <code><a href="reference/points_within_radius.html">points_within_radius()</a></code> returns the observations that fall within the selected radius.</p>
+</div>
+<div class="section level3">
+<h3 id="retrieve-points-within-a-radius">Retrieve points within a radius<a class="anchor" aria-label="anchor" href="#retrieve-points-within-a-radius"></a>
+</h3>
+<p><code><a href="reference/points_within_radius.html">points_within_radius()</a></code> retrieves the observations within a specified distance of a given location, allowing their individual values and attributes to be inspected.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">known_centre_points</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/points_within_radius.html">points_within_radius</a></span><span class="op">(</span></span>
-<span>  <span class="va">portfolio</span>,</span>
+<span>  <span class="va">points</span>,</span>
 <span>  x_center <span class="op">=</span> <span class="fl">6.5549</span>,</span>
 <span>  y_center <span class="op">=</span> <span class="fl">53.1942</span>,</span>
 <span>  radius <span class="op">=</span> <span class="fl">200</span></span>
@@ -151,13 +162,17 @@
 <span><span class="co">#&gt; [1] 110</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">known_centre_points</span><span class="op">$</span><span class="va">amount</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 25668</span></span></code></pre></div>
-<p><code><a href="reference/radius_sum.html">radius_sum()</a></code> evaluates the same fixed-radius sum for one or more target locations. This is useful for evaluating known centres, externally specified locations, or candidate points created in a custom analysis.</p>
+</div>
+<div class="section level3">
+<h3 id="calculate-local-sums">Calculate local sums<a class="anchor" aria-label="anchor" href="#calculate-local-sums"></a>
+</h3>
+<p><code><a href="reference/radius_sum.html">radius_sum()</a></code> calculates the sum of values within a specified radius for one or more target locations, without returning the individual contributing observations.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">targets</span> <span class="op">&lt;-</span> <span class="va">portfolio</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lon"</span>, <span class="st">"lat"</span><span class="op">)</span><span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">targets</span> <span class="op">&lt;-</span> <span class="va">points</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lon"</span>, <span class="st">"lat"</span><span class="op">)</span><span class="op">]</span></span>
 <span></span>
 <span><span class="fu"><a href="reference/radius_sum.html">radius_sum</a></span><span class="op">(</span></span>
 <span>  targets <span class="op">=</span> <span class="va">targets</span>,</span>
-<span>  reference <span class="op">=</span> <span class="va">portfolio</span>,</span>
+<span>  reference <span class="op">=</span> <span class="va">points</span>,</span>
 <span>  value <span class="op">=</span> <span class="st">"amount"</span>,</span>
 <span>  radius <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  progress <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -171,15 +186,16 @@
 <span><span class="co">#&gt; 3  6.57  53.2        9120</span></span>
 <span><span class="co">#&gt; 4  6.56  53.2        7970</span></span>
 <span><span class="co">#&gt; 5  6.57  53.2        8633</span></span></code></pre></div>
-<p>The hotspot search can also be run as a decomposed workflow using lower-level preparation, candidate-selection, and optimisation functions. Direct optimisation of a prepared object provides the complete geometric reference search for small validation problems under the documented assumptions; optimisation after candidate selection uses the screened candidate state. Candidate selection restricts candidate generation, not which active portfolio records contribute to a candidate’s value. See the fixed-radius concentration vignette for details and computational limitations.</p>
+<p>For more advanced applications, the hotspot search can be decomposed into separate preparation, candidate-selection, and optimisation steps. This allows greater control over the search procedure. See the <a href="https://mharinga.github.io/spatialrisk/articles/fixed-radius-concentration.html">fixed-radius concentration vignette</a> for implementation details, validation methods, and computational limitations.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="continuous-versus-observed-centres">Continuous versus observed centres<a class="anchor" aria-label="anchor" href="#continuous-versus-observed-centres"></a>
 </h2>
-<p>The default continuous method can place the circle centre between buildings. For comparison, <code>method = "observed"</code> searches only observed point locations as possible centres and is therefore useful as a fast benchmark.</p>
+<p>The default continuous method allows the circle centre to be positioned independently of the observed point locations. In contrast, <code>method = "observed"</code> restricts candidate centres to observed locations, providing a simpler alternative for comparison.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">observed_hotspot</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/concentration_hotspot.html">concentration_hotspot</a></span><span class="op">(</span></span>
-<span>  <span class="va">portfolio</span>,</span>
+<span>  <span class="va">points</span>,</span>
 <span>  value <span class="op">=</span> <span class="st">"amount"</span>,</span>
 <span>  radius <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  method <span class="op">=</span> <span class="st">"observed"</span>,</span>
@@ -193,53 +209,37 @@
 <span><span class="co">#&gt;            id      lon      lat amount_sum</span></span>
 <span><span class="co">#&gt; continuous  1 6.547318 53.23659      64438</span></span>
 <span><span class="co">#&gt; observed    1 6.547288 53.23664      64172</span></span></code></pre></div>
-<p>This compact comparison illustrates that the maximum fixed-radius concentration does not necessarily need to be centred on an observed risk location.</p>
+<p>This comparison illustrates that the maximum fixed-radius concentration does not necessarily occur at an observed point location.</p>
 </div>
 <div class="section level2">
 <h2 id="coordinate-systems-and-sf-input">Coordinate systems and sf input<a class="anchor" aria-label="anchor" href="#coordinate-systems-and-sf-input"></a>
 </h2>
-<p>Use <code>x</code> and <code>y</code> to select coordinate columns: longitude and latitude for a geographic CRS, or Cartesian coordinates for a projected CRS. Plain data frames still default to columns named <code>lon</code> and <code>lat</code> in EPSG:4326. Supply <code>crs</code> for projected data. Changing a selector does not transform coordinates or rename the input columns.</p>
-<p>Use <code>x_center</code> and <code>y_center</code> for the centre in <code><a href="reference/points_within_radius.html">points_within_radius()</a></code>. In <code><a href="reference/radius_sum.html">radius_sum()</a></code>, use <code>x_targets</code>, <code>y_targets</code>, <code>x_reference</code> and <code>y_reference</code>. Old argument names such as <code>lon</code> and <code>lat</code> still work with a deprecation warning. The geographic-only <code><a href="reference/haversine.html">haversine()</a></code> still takes latitude and longitude in degrees. For example, use Dutch RD coordinates (EPSG:28992) directly:</p>
+<p>Use <code>x</code> and <code>y</code> to select longitude and latitude for geographic data or Cartesian coordinates for projected data. Data frames default to EPSG:4326. Radii and returned distances are in metres. For accurate local distances, choose a projection suited to the study area. For hotspot searches, specify a metre-based <code>crs_metric</code> if the projected input uses other units or the default projection is unsuitable.</p>
+<p>For example, use Dutch RD New coordinates (EPSG:28992):</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">projected</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">230000</span>, <span class="fl">230030</span>, <span class="fl">230060</span><span class="op">)</span>,</span>
 <span>  y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">580000</span>, <span class="fl">580040</span>, <span class="fl">580080</span><span class="op">)</span>,</span>
 <span>  amount <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">200</span>, <span class="fl">150</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">hotspot</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/concentration_hotspot.html">concentration_hotspot</a></span><span class="op">(</span><span class="va">projected</span>, <span class="st">"amount"</span>,</span>
-<span>  x <span class="op">=</span> <span class="st">"x"</span>, y <span class="op">=</span> <span class="st">"y"</span>, crs <span class="op">=</span> <span class="fl">28992</span>, radius <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
-<p>With <code>sf</code> POINT input, the geometry and its CRS are detected automatically:</p>
+<span><span class="va">hotspot_rd</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/concentration_hotspot.html">concentration_hotspot</a></span><span class="op">(</span><span class="va">projected</span>, <span class="st">"amount"</span>,</span>
+<span>  x <span class="op">=</span> <span class="st">"x"</span>, y <span class="op">=</span> <span class="st">"y"</span>, crs <span class="op">=</span> <span class="fl">28992</span>, radius <span class="op">=</span> <span class="fl">200</span>, progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<p>For <code>sf</code> POINT objects, the geometry and CRS are detected automatically:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">points_sf</span> <span class="op">&lt;-</span> <span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">projected</span>, coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">28992</span><span class="op">)</span></span>
-<span><span class="va">hotspot</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/concentration_hotspot.html">concentration_hotspot</a></span><span class="op">(</span><span class="va">points_sf</span>, <span class="st">"amount"</span>, radius <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
-<span><span class="va">hotspot</span><span class="op">$</span><span class="va">hotspots</span>  <span class="co"># sf centres in EPSG:28992</span></span>
-<span><span class="fu"><a href="reference/radius_sum.html">radius_sum</a></span><span class="op">(</span><span class="va">points_sf</span>, <span class="va">points_sf</span>, <span class="st">"amount"</span>, radius <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="reference/points_within_radius.html">points_within_radius()</a></code> and <code><a href="reference/radius_sum.html">radius_sum()</a></code> use Haversine distances for geographic data and direct Euclidean distances for projected data. Known linear units are converted to metres. Radii and returned distances are always in metres. Choose a projected CRS suitable for distance calculations in the study area; Web Mercator, for example, is not generally suitable for accurate local distances. Hotspot optimisation retains its projected Euclidean geometry: geographic input uses the existing <code>crs_metric = 3035</code> default, while metre-based projected input uses its own CRS unless <code>crs_metric</code> is specified explicitly. Non-metre hotspot input requires an explicit metre-based calculation CRS. <code>sf</code> results preserve the input CRS and non-geometry attributes; reserved output names must be renamed before use. <code><a href="reference/convert_crs_df.html">convert_crs_df()</a></code> remains available for explicit coordinate transformations. Its generic x/y arguments also accept longitude/latitude column names:</p>
+<span><span class="va">hotspot_sf</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/concentration_hotspot.html">concentration_hotspot</a></span><span class="op">(</span><span class="va">points_sf</span>, <span class="st">"amount"</span>, radius <span class="op">=</span> <span class="fl">200</span>, progress <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="exposure-and-hazard-data">Exposure and hazard data<a class="anchor" aria-label="anchor" href="#exposure-and-hazard-data"></a>
+</h2>
+<p><code>spatialrisk</code> also provides utilities for preparing spatial exposure data, checking data quality, and combining point observations with hazard rasters and geographic zones. The <a href="https://mharinga.github.io/spatialrisk/articles/exposure-hazard-modelling.html">exposure and hazard modelling vignette</a> gives a self-contained example.</p>
+</div>
+<div class="section level2">
+<h2 id="polygon-based-aggregation">Polygon-based aggregation<a class="anchor" aria-label="anchor" href="#polygon-based-aggregation"></a>
+</h2>
+<p><code><a href="reference/summarise_points_by_polygon.html">summarise_points_by_polygon()</a></code> aggregates point-level values within geographic boundaries, supporting spatial summaries at different reporting levels. The resulting <code>sf</code> object can be visualised using <code><a href="reference/choropleth.html">choropleth()</a></code>.</p>
+<p>The package includes Dutch provincial boundaries (<code>nl_provincie</code>) and sample point observations (<code>insurance</code>). Here we sum <code>amount</code> by province:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/convert_crs_df.html">convert_crs_df</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">4500000</span>, y <span class="op">=</span> <span class="fl">3500000</span>, amount <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>,</span>
-<span>  crs_from <span class="op">=</span> <span class="fl">3035</span>, crs_to <span class="op">=</span> <span class="fl">4326</span>,</span>
-<span>  x_from <span class="op">=</span> <span class="st">"x"</span>, y_from <span class="op">=</span> <span class="st">"y"</span>, x_to <span class="op">=</span> <span class="st">"lon"</span>, y_to <span class="op">=</span> <span class="st">"lat"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="exposure-and-hazard-building-blocks">Exposure and hazard building blocks<a class="anchor" aria-label="anchor" href="#exposure-and-hazard-building-blocks"></a>
-</h2>
-<p>Prepare point exposures, inspect data quality, and extract a user-supplied raster without changing the original geometry or CRS:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">exposure</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/prepare_exposure.html">prepare_exposure</a></span><span class="op">(</span><span class="va">portfolio</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/check_exposure.html">check_exposure</a></span><span class="op">(</span><span class="va">exposure</span><span class="op">)</span></span>
-<span><span class="va">flood</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_hazard.html">read_hazard</a></span><span class="op">(</span><span class="st">"flood_depth.tif"</span>, peril <span class="op">=</span> <span class="st">"flood"</span>,</span>
-<span>                     intensity_measure <span class="op">=</span> <span class="st">"depth"</span>, unit <span class="op">=</span> <span class="st">"m"</span><span class="op">)</span></span>
-<span><span class="va">exposure</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/add_hazard_intensity.html">add_hazard_intensity</a></span><span class="op">(</span><span class="va">exposure</span>, <span class="va">flood</span>, output_col <span class="op">=</span> <span class="st">"flood_depth"</span><span class="op">)</span></span>
-<span><span class="va">exposure</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/add_risk_zone.html">add_risk_zone</a></span><span class="op">(</span><span class="va">exposure</span>, <span class="va">zones</span>, zone_id <span class="op">=</span> <span class="st">"code"</span><span class="op">)</span></span></code></pre></div>
-<p>Insurance attributes are optional. Missing hazard values remain <code>NA</code>, not zero; multilayer rasters require an explicit layer selection. These are independent spatial building blocks, not an event or loss model. The <code><a href="articles/exposure-hazard-modelling.html">vignette("exposure-hazard-modelling", package = "spatialrisk")</a></code> gives a complete synthetic example that runs without external data or internet access.</p>
-</div>
-<div class="section level2">
-<h2 id="polygon-based-reporting">Polygon-based reporting<a class="anchor" aria-label="anchor" href="#polygon-based-reporting"></a>
-</h2>
-<p>Point-level concentration analysis is often followed by reporting at an administrative or portfolio-management level. For that purpose, <code><a href="reference/summarise_points_by_polygon.html">summarise_points_by_polygon()</a></code> joins points to polygons and summarises a numeric value.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">province_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/summarise_points_by_polygon.html">summarise_points_by_polygon</a></span><span class="op">(</span></span>
 <span>  polygons <span class="op">=</span> <span class="va">nl_provincie</span>,</span>
 <span>  points <span class="op">=</span> <span class="va">insurance</span>,</span>
@@ -256,41 +256,97 @@
 <span><span class="co">#&gt; 4 Gelderland  269468412</span></span>
 <span><span class="co">#&gt; 5  Groningen  106580080</span></span>
 <span><span class="co">#&gt; 6    Limburg  140680821</span></span></code></pre></div>
-<p>For polygon maps, use <code><a href="reference/choropleth.html">choropleth()</a></code> on the aggregated <code>sf</code> object. The visualisation vignette shows the full point-to-polygon reporting workflow.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<p>The map requires the optional <code>tmap</code> package.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/choropleth.html">choropleth</a></span><span class="op">(</span></span>
 <span>  <span class="va">province_summary</span>,</span>
 <span>  value <span class="op">=</span> <span class="st">"amount_sum"</span>,</span>
 <span>  id <span class="op">=</span> <span class="st">"areaname"</span>,</span>
-<span>  legend_title <span class="op">=</span> <span class="st">"Total insured amount"</span></span>
+<span>  legend_title <span class="op">=</span> <span class="st">"Aggregated value"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-unnamed-chunk-10-1.png" alt="Choropleth map of total insured amount by Dutch province."></p>
+<p><img src="reference/figures/README-unnamed-chunk-10-1.png" alt="Aggregated value by Dutch province."></p>
+</div>
+<div class="section level2">
+<h2 id="what-does-spatialrisk-help-with">What does spatialrisk help with?<a class="anchor" aria-label="anchor" href="#what-does-spatialrisk-help-with"></a>
+</h2>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Spatial analysis task</th>
+<th>Key functions</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Find points and sum values within a radius</td>
+<td>
+<code><a href="reference/points_within_radius.html">points_within_radius()</a></code>, <code><a href="reference/radius_sum.html">radius_sum()</a></code>
+</td>
+</tr>
+<tr>
+<td>Identify concentration hotspots</td>
+<td><code><a href="reference/concentration_hotspot.html">concentration_hotspot()</a></code></td>
+</tr>
+<tr>
+<td>Approximate building footprints with enclosing disks</td>
+<td><code><a href="reference/polygon_to_disk.html">polygon_to_disk()</a></code></td>
+</tr>
+<tr>
+<td>Summarise point values by area</td>
+<td><code><a href="reference/summarise_points_by_polygon.html">summarise_points_by_polygon()</a></code></td>
+</tr>
+<tr>
+<td>Assign hazard intensities and risk zones to locations</td>
+<td>
+<code><a href="reference/add_hazard_intensity.html">add_hazard_intensity()</a></code>, <code><a href="reference/add_risk_zone.html">add_risk_zone()</a></code>
+</td>
+</tr>
+<tr>
+<td>Estimate damage ratios and scenario losses</td>
+<td>
+<code><a href="reference/add_damage_ratio.html">add_damage_ratio()</a></code>, <code><a href="reference/add_scenario_loss.html">add_scenario_loss()</a></code>
+</td>
+</tr>
+<tr>
+<td>Map points, hotspots and area totals</td>
+<td>
+<code><a href="reference/map_points.html">map_points()</a></code>, <code>plot(hotspot)</code>, <code><a href="reference/choropleth.html">choropleth()</a></code>
+</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="where-to-go-next">Where to go next<a class="anchor" aria-label="anchor" href="#where-to-go-next"></a>
 </h2>
 <ul>
-<li><p>Exposure preparation and hazard extraction: <code><a href="articles/exposure-hazard-modelling.html">vignette("exposure-hazard-modelling", package = "spatialrisk")</a></code></p></li>
-<li><p>Fixed-radius concentration analysis: <code><a href="articles/fixed-radius-concentration.html">vignette("fixed-radius-concentration", package = "spatialrisk")</a></code></p></li>
-<li><p>Polygon aggregation and maps: <code><a href="articles/visualisation.html">vignette("visualisation", package = "spatialrisk")</a></code></p></li>
-<li><p>Function reference: <a href="https://mharinga.github.io/spatialrisk/reference/" class="uri">https://mharinga.github.io/spatialrisk/reference/</a></p></li>
+<li>
+<a href="https://mharinga.github.io/spatialrisk/articles/fixed-radius-concentration.html">Fixed-radius concentration analysis</a>: <code><a href="articles/fixed-radius-concentration.html">vignette("fixed-radius-concentration", package = "spatialrisk")</a></code>
+</li>
+<li>
+<a href="https://mharinga.github.io/spatialrisk/articles/exposure-hazard-modelling.html">Exposure preparation and hazard extraction</a>: <code><a href="articles/exposure-hazard-modelling.html">vignette("exposure-hazard-modelling", package = "spatialrisk")</a></code>
+</li>
+<li>
+<a href="https://mharinga.github.io/spatialrisk/articles/visualisation.html">Polygon aggregation and maps</a>: <code><a href="articles/visualisation.html">vignette("visualisation", package = "spatialrisk")</a></code>
+</li>
+<li><a href="https://mharinga.github.io/spatialrisk/reference/">Function reference</a></li>
 </ul>
 </div>
 <div class="section level2">
 <h2 id="scope">Scope<a class="anchor" aria-label="anchor" href="#scope"></a>
 </h2>
-<p><code>spatialrisk</code> does not estimate a statistical model and does not assign a probability distribution to the observed values. It provides deterministic spatial aggregation tools for fixed-radius concentration and polygon-based reporting workflows. Interpretation of the resulting concentration measures remains application-specific. The examples in this documentation illustrate generic spatial-analysis techniques and example-specific parameter choices. They are not intended to represent the methodology, processes, assumptions, thresholds, or practices of any particular organisation.</p>
-<p>Core computations are implemented in C++ via Rcpp for efficient evaluation on larger point datasets.</p>
+<p><code>spatialrisk</code> provides deterministic methods for spatial aggregation and concentration analysis. It does not estimate statistical models or assign probability distributions to observed values. Interpretation of the results depends on the application.</p>
 </div>
 <div class="section level2">
-<h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
-<p>The fixed-radius circle-placement problem is discussed by Chazelle and Lee (1986): Chazelle, B. M. and Lee, D. T. (1986). On a circle placement problem. Computing, 36(1–2), 1–16. <a href="https://doi.org/10.1007/BF02238188" class="external-link">doi:10.1007/BF02238188</a>.</p>
-<p>Related maximum covering location problems are described by Church (1974) <a href="https://doi.org/10.1007/BF01942293" class="external-link">doi:10.1007/BF01942293</a>.</p>
-<p>If you use this package in academic work, it can be cited as:</p>
-<blockquote>
-<p>Haringa, M. (2026). spatialrisk: Spatial concentration and radius-based risk calculations in R.</p>
-</blockquote>
+<ul>
+<li>Chazelle, B. M. and Lee, D. T. (1986). <a href="https://doi.org/10.1007/BF02238188" class="external-link">On a circle placement problem</a>. <em>Computing</em>, 36(1–2), 1–16.</li>
+<li>Church, R. and ReVelle, C. (1974). <a href="https://doi.org/10.1007/BF01942293" class="external-link">The maximal covering location problem</a>. <em>Papers of the Regional Science Association</em>, 32(1), 101–118.</li>
+</ul>
+<p>Use <code>citation("spatialrisk")</code> for the citation of the installed package version.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

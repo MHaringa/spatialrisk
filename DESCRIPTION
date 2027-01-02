@@ -41,16 +41,10 @@ Imports:
 Encoding: UTF-8
 Suggests: 
     classInt,
-    colourvalues,
-    GenSA,
-    geohashTools,
     ggplot2,
     htmltools,
     htmlwidgets,
     knitr,
-    leafem,
-    leafgl,
-    leaflet,
     mapview,
     mgcv,
     rmarkdown, 

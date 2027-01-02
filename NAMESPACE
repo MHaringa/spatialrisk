@@ -55,14 +55,6 @@ importFrom(Rcpp,
   evalCpp,
   sourceCpp
 )
-importFrom(data.table,
-  melt,
-  rbindlist,
-  setDT,
-  setkey,
-  setnames,
-  setorder
-)
 importFrom(dplyr,left_join)
 importFrom(fs,
   dir_create,
@@ -74,14 +66,12 @@ importFrom(fs,
   path
 )
 importFrom(graphics,lines)
-importFrom(lifecycle,deprecate_warn)
 importFrom(rlang,abort)
 importFrom(sf,
   st_as_sf,
   st_buffer,
   st_coordinates,
   st_drop_geometry,
-  st_geometry,
   st_join,
   st_transform
 )

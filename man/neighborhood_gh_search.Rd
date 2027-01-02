@@ -2,7 +2,7 @@
 % Please edit documentation in R/deprecated_highest_concentration.R
 \name{neighborhood_gh_search}
 \alias{neighborhood_gh_search}
-\title{Deprecated geohash neighbourhood refinement}
+\title{Defunct geohash neighbourhood refinement}
 \usage{
 neighborhood_gh_search(
   hc,
@@ -13,25 +13,15 @@ neighborhood_gh_search(
 )
 }
 \arguments{
-\item{hc}{Deprecated. Object returned by \code{highest_concentration()}.}
-
-\item{highest_geohash}{Deprecated. Number of geohashes used by the legacy
-refinement.}
-
-\item{max.call}{Deprecated. Maximum number of calls used by the legacy
-simulated-annealing search.}
-
-\item{verbose}{Deprecated. Whether to show messages from the legacy search.}
-
-\item{seed}{Deprecated. Random seed for the legacy search.}
+\item{hc, highest_geohash, max.call, verbose, seed}{Former refinement arguments.
+Not evaluated.}
 }
 \value{
-A legacy data frame with refined hotspot coordinates.
+Always raises a defunct error.
 }
 \description{
-`neighborhood_gh_search()` is deprecated. Use
-\code{\link{concentration_hotspot}} for fixed-radius hotspot detection in
-new analyses.
+Geohash refinement is no longer supported. For new hotspot searches,
+use \code{\link{concentration_hotspot}()} on the original observations.
 }
 \author{
 Martin Haringa

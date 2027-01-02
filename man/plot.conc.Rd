@@ -2,7 +2,7 @@
 % Please edit documentation in R/deprecated_highest_concentration.R
 \name{plot.conc}
 \alias{plot.conc}
-\title{Plot deprecated geohash hotspot results}
+\title{Defunct plot method for geohash hotspot results}
 \usage{
 \method{plot}{conc}(
   x,
@@ -17,28 +17,15 @@
 \arguments{
 \item{x}{Legacy object of class \code{conc}.}
 
-\item{grid_points}{Logical. Whether to show grid points.}
-
-\item{legend_title}{Optional legend title.}
-
-\item{palette}{Palette used for the point layer.}
-
-\item{legend_position}{Legend position for the point layer.}
-
-\item{providers}{Leaflet tile providers. The first provider is shown
-initially; the others are available in the layer control. Defaults to
-\code{"Esri.WorldGrayCanvas"}, \code{"OpenStreetMap"}, and
-\code{"Esri.WorldImagery"}.}
-
-\item{...}{Additional arguments passed to the interactive map.}
+\item{grid_points, legend_title, palette, legend_position, providers, ...}{Former
+plotting arguments. Not evaluated.}
 }
 \value{
-An interactive map.
+Always raises a defunct error.
 }
 \description{
-Deprecated plotting method for objects produced by
-\code{highest_concentration()}. For current hotspot results, use
-\code{plot()} on the object returned by \code{\link{concentration_hotspot}}.
+Plotting legacy geohash results is no longer supported. Use \code{plot()}
+on a new result from \code{\link{concentration_hotspot}()}.
 }
 \author{
 Martin Haringa

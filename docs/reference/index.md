@@ -170,10 +170,6 @@ Deprecated functions retained for backward compatibility.
   : Deprecated alias for points_within_radius()
 - [`find_highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/find_highest_concentration.md)
   : Deprecated alias for concentration_hotspot()
-- [`highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/highest_concentration.md)
-  : Deprecated geohash hotspot search
-- [`neighborhood_gh_search()`](https://mharinga.github.io/spatialrisk/reference/neighborhood_gh_search.md)
-  : Deprecated geohash neighbourhood refinement
 - [`plot_points()`](https://mharinga.github.io/spatialrisk/reference/plot_points.md)
   : Deprecated alias for map_points()
 - [`points_to_polygon()`](https://mharinga.github.io/spatialrisk/reference/points_to_polygon.md)
@@ -182,7 +178,17 @@ Deprecated functions retained for backward compatibility.
   : Choropleth map of an sf object with ggplot2
 - [`interpolate_spline()`](https://mharinga.github.io/spatialrisk/reference/interpolate_spline.md)
   : Interpolate values using spherical splines
+
+## Defunct
+
+The former geohash searches and their plot methods are no longer
+supported.
+
+- [`highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/highest_concentration.md)
+  : Defunct geohash hotspot search
+- [`neighborhood_gh_search()`](https://mharinga.github.io/spatialrisk/reference/neighborhood_gh_search.md)
+  : Defunct geohash neighbourhood refinement
 - [`plot(`*`<conc>`*`)`](https://mharinga.github.io/spatialrisk/reference/plot.conc.md)
-  : Plot deprecated geohash hotspot results
+  : Defunct plot method for geohash hotspot results
 - [`plot(`*`<neighborhood>`*`)`](https://mharinga.github.io/spatialrisk/reference/plot.neighborhood.md)
-  : Plot deprecated geohash neighbourhood results
+  : Defunct plot method for geohash neighbourhood results

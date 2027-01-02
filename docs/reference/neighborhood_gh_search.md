@@ -1,8 +1,8 @@
-# Deprecated geohash neighbourhood refinement
+# Defunct geohash neighbourhood refinement
 
-\`neighborhood_gh_search()\` is deprecated. Use
-[`concentration_hotspot`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md)
-for fixed-radius hotspot detection in new analyses.
+Geohash refinement is no longer supported. For new hotspot searches, use
+[`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md)
+on the original observations.
 
 ## Usage
 
@@ -18,31 +18,13 @@ neighborhood_gh_search(
 
 ## Arguments
 
-- hc:
+- hc, highest_geohash, max.call, verbose, seed:
 
-  Deprecated. Object returned by
-  [`highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/highest_concentration.md).
-
-- highest_geohash:
-
-  Deprecated. Number of geohashes used by the legacy refinement.
-
-- max.call:
-
-  Deprecated. Maximum number of calls used by the legacy
-  simulated-annealing search.
-
-- verbose:
-
-  Deprecated. Whether to show messages from the legacy search.
-
-- seed:
-
-  Deprecated. Random seed for the legacy search.
+  Former refinement arguments. Not evaluated.
 
 ## Value
 
-A legacy data frame with refined hotspot coordinates.
+Always raises a defunct error.
 
 ## Author
 

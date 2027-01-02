@@ -125,11 +125,15 @@ reference:
       - concentration
       - points_in_circle
       - find_highest_concentration
-      - highest_concentration
-      - neighborhood_gh_search
       - plot_points
       - points_to_polygon
       - choropleth_ggplot2
       - interpolate_spline
+  - title: "Defunct"
+    desc: >
+      The former geohash searches and their plot methods are no longer supported.
+    contents:
+      - highest_concentration
+      - neighborhood_gh_search
       - plot.conc
       - plot.neighborhood

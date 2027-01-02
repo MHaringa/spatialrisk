@@ -1,5 +1,10 @@
 # spatialrisk (development version)
 
+* The deprecated geohash functions `highest_concentration()` and
+  `neighborhood_gh_search()`, and their plot methods `plot.conc()` and
+  `plot.neighborhood()`, are now defunct. For new analyses, use
+  `concentration_hotspot()` on the original observations and plot its result.
+
 * Coordinate selectors are now `x` and `y`, for longitude and latitude or
   for projected coordinates. Use `x_center` and `y_center` in
   `points_within_radius()`, and `x_targets`, `y_targets`, `x_reference` and

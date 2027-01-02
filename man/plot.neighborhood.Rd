@@ -2,7 +2,7 @@
 % Please edit documentation in R/deprecated_highest_concentration.R
 \name{plot.neighborhood}
 \alias{plot.neighborhood}
-\title{Plot deprecated geohash neighbourhood results}
+\title{Defunct plot method for geohash neighbourhood results}
 \usage{
 \method{plot}{neighborhood}(
   x,
@@ -20,34 +20,18 @@
 \arguments{
 \item{x}{Legacy object of class \code{neighborhood}.}
 
-\item{buffer}{Numeric. Buffer around the circle in meters.}
+\item{buffer, legend_title, palette, legend_position, providers, ...}{Former
+map settings. Not evaluated.}
 
-\item{legend_title}{Optional legend title for the point layer.}
-
-\item{palette}{Palette used for the point layer.}
-
-\item{legend_position}{Legend position for the point layer.}
-
-\item{palette_circle}{Palette used for the circle layer.}
-
-\item{legend_position_circle}{Legend position for the circle layer.}
-
-\item{legend_title_circle}{Optional legend title for the circle layer.}
-
-\item{providers}{Leaflet tile providers. The first provider is shown
-initially; the others are available in the layer control. Defaults to
-\code{"Esri.WorldGrayCanvas"}, \code{"OpenStreetMap"}, and
-\code{"Esri.WorldImagery"}.}
-
-\item{...}{Additional arguments passed to the interactive map.}
+\item{palette_circle, legend_position_circle, legend_title_circle}{Former
+circle settings. Not evaluated.}
 }
 \value{
-An interactive map.
+Always raises a defunct error.
 }
 \description{
-Deprecated plotting method for objects produced by
-\code{neighborhood_gh_search()}. For current hotspot results, use
-\code{plot()} on the object returned by \code{\link{concentration_hotspot}}.
+Plotting legacy geohash results is no longer supported. Use \code{plot()}
+on a new result from \code{\link{concentration_hotspot}()}.
 }
 \author{
 Martin Haringa

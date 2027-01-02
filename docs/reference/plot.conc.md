@@ -1,11 +1,9 @@
-# Plot deprecated geohash hotspot results
+# Defunct plot method for geohash hotspot results
 
-Deprecated plotting method for objects produced by
-[`highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/highest_concentration.md).
-For current hotspot results, use
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the object
-returned by
-[`concentration_hotspot`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md).
+Plotting legacy geohash results is no longer supported. Use
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on a new result
+from
+[`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md).
 
 ## Usage
 
@@ -28,36 +26,13 @@ plot(
 
   Legacy object of class `conc`.
 
-- grid_points:
+- grid_points, legend_title, palette, legend_position, providers, ...:
 
-  Logical. Whether to show grid points.
-
-- legend_title:
-
-  Optional legend title.
-
-- palette:
-
-  Palette used for the point layer.
-
-- legend_position:
-
-  Legend position for the point layer.
-
-- providers:
-
-  Leaflet tile providers. The first provider is shown initially; the
-  others are available in the layer control. Defaults to
-  `"Esri.WorldGrayCanvas"`, `"OpenStreetMap"`, and
-  `"Esri.WorldImagery"`.
-
-- ...:
-
-  Additional arguments passed to the interactive map.
+  Former plotting arguments. Not evaluated.
 
 ## Value
 
-An interactive map.
+Always raises a defunct error.
 
 ## Author
 

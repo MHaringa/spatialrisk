@@ -1,32 +1,36 @@
 # spatialrisk
 
 `spatialrisk` provides tools for fixed-radius spatial aggregation and
-concentration analysis in R. The package is aimed at applied workflows
-in which point-level values must be aggregated locally, for example to
-identify exposure concentration hotspots under a chosen radius.
+concentration analysis in R. The package supports efficient calculations
+on spatial point data, including local aggregation, hotspot detection,
+and polygon-based summaries. Applications include insurance exposure
+analysis and other settings where spatial concentrations of weighted
+observations are of interest.
 
-The central question is practical: given a portfolio of point locations
-with associated values, which locations have the largest total value
-within a circle of fixed radius? Mathematically, this is a weighted
-fixed-radius circle-placement problem from computational geometry,
-applied here to spatial exposure data. Insurance concentration analysis
-is one natural application, but the same building blocks can be used for
-other weighted point data analysed within fixed-distance neighbourhoods.
+A central problem is to determine where the largest total value can be
+captured within a circle of a given radius. Mathematically, this is a
+weighted fixed-radius circle-placement problem from computational
+geometry. The package provides tools both for evaluating concentrations
+around specified locations and for identifying locations of maximum
+concentration.
 
 ## Main operations
 
-The package is intentionally focused on a small set of operations.
+The package focuses on four main operations:
 
-1.  fixed-radius calculations: identify points and compute sums within a
-    radius;
-2.  hotspot detection: find locations with maximum local concentration;
-3.  polygon-based summaries and reporting: aggregate point exposures to
-    reporting areas;
-4.  supporting spatial data and utilities for reproducible workflows.
+1.  **Fixed-radius aggregation:** identify points and calculate weighted
+    sums within a specified radius.
+2.  **Hotspot detection:** identify locations with maximum spatial
+    concentration.
+3.  **Polygon-based aggregation:** summarise point-level values within
+    geographic reporting areas.
+4.  **Spatial utilities:** support efficient and reproducible spatial
+    analysis workflows.
 
-These operations are composable building blocks for applied
-concentration analyses rather than a prescribed business process or a
-general spatial modelling framework.
+These operations can be combined to support different analytical
+workflows without imposing a particular application or modelling
+framework. Core distance and aggregation routines are implemented in C++
+via Rcpp.
 
 ## Quick start
 
@@ -38,18 +42,17 @@ install.packages("spatialrisk")
 remotes::install_github("MHaringa/spatialrisk")
 ```
 
-The package includes example address-level data for Groningen. The
-column `amount` represents an example value attached to each location.
-The parameter choices in the examples are illustrative; in practice, the
-relevant radius, value column, and reporting boundaries depend on the
-analytical question.
+The package includes an example dataset of spatial point observations in
+Groningen, the Netherlands. Each observation has geographic coordinates
+and an associated value (`amount`). The dataset is used throughout the
+examples to demonstrate spatial aggregation and concentration analysis.
 
 ``` r
 
 library(spatialrisk)
 
-portfolio <- Groningen
-head(portfolio[, c("lon", "lat", "amount")])
+points <- Groningen
+head(points[, c("lon", "lat", "amount")])
 #> # A tibble: 6 × 3
 #>     lon   lat amount
 #>   <dbl> <dbl>  <dbl>
@@ -64,17 +67,16 @@ head(portfolio[, c("lon", "lat", "amount")])
 ## Find the largest concentration
 
 [`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md)
-searches for the centre of a fixed-radius circle with the largest
-aggregated value. In an insurance setting this can be used to identify
-local portfolio concentrations under a chosen analytical radius.
+searches for the centre of a fixed-radius circle that maximises the sum
+of values contained within it. By default, the centre is not restricted
+to the observed point locations.
 
 ``` r
 
 hotspot <- concentration_hotspot(
-  portfolio,
+  points,
   value = "amount",
   radius = 200,
-  cell_size = 100,
   progress = FALSE
 )
 
@@ -88,16 +90,20 @@ hotspot
 #> 1  1 6.547318 53.23659      64438
 ```
 
-The result contains the selected centre coordinates and the
-corresponding summed value, named from `value`; for example
-`amount_sum`. The contributing observations are stored in
-`hotspot$contributing_points`.
+`hotspot$hotspots` gives the centre coordinates and the sum of the
+selected values (`amount_sum` here). For large local subsets, the search
+can fall back to a grid, which does not guarantee a global optimum.
 
 ## Inspect and evaluate local concentrations
 
-The lower-level radius functions support inspection and custom
-workflows. The hotspot object already stores the observations that
-contribute to the selected concentration.
+Beyond identifying the largest concentration, `spatialrisk` provides
+functions for inspecting contributing observations and evaluating local
+concentrations at specified locations.
+
+### Inspect contributing observations
+
+The hotspot result contains the observations contributing to the
+identified concentration.
 
 ``` r
 
@@ -114,14 +120,17 @@ sum(hotspot$contributing_points$amount)
 #> [1] 64438
 ```
 
-For a known or externally specified centre,
+### Retrieve points within a radius
+
 [`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md)
-returns the observations that fall within the selected radius.
+retrieves the observations within a specified distance of a given
+location, allowing their individual values and attributes to be
+inspected.
 
 ``` r
 
 known_centre_points <- points_within_radius(
-  portfolio,
+  points,
   x_center = 6.5549,
   y_center = 53.1942,
   radius = 200
@@ -133,18 +142,20 @@ sum(known_centre_points$amount)
 #> [1] 25668
 ```
 
+### Calculate local sums
+
 [`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md)
-evaluates the same fixed-radius sum for one or more target locations.
-This is useful for evaluating known centres, externally specified
-locations, or candidate points created in a custom analysis.
+calculates the sum of values within a specified radius for one or more
+target locations, without returning the individual contributing
+observations.
 
 ``` r
 
-targets <- portfolio[1:5, c("lon", "lat")]
+targets <- points[1:5, c("lon", "lat")]
 
 radius_sum(
   targets = targets,
-  reference = portfolio,
+  reference = points,
   value = "amount",
   radius = 200,
   progress = FALSE,
@@ -160,27 +171,25 @@ radius_sum(
 #> 5  6.57  53.2        8633
 ```
 
-The hotspot search can also be run as a decomposed workflow using
-lower-level preparation, candidate-selection, and optimisation
-functions. Direct optimisation of a prepared object provides the
-complete geometric reference search for small validation problems under
-the documented assumptions; optimisation after candidate selection uses
-the screened candidate state. Candidate selection restricts candidate
-generation, not which active portfolio records contribute to a
-candidate’s value. See the fixed-radius concentration vignette for
-details and computational limitations.
+For more advanced applications, the hotspot search can be decomposed
+into separate preparation, candidate-selection, and optimisation steps.
+This allows greater control over the search procedure. See the
+[fixed-radius concentration
+vignette](https://mharinga.github.io/spatialrisk/articles/fixed-radius-concentration.html)
+for implementation details, validation methods, and computational
+limitations.
 
 ## Continuous versus observed centres
 
-The default continuous method can place the circle centre between
-buildings. For comparison, `method = "observed"` searches only observed
-point locations as possible centres and is therefore useful as a fast
-benchmark.
+The default continuous method allows the circle centre to be positioned
+independently of the observed point locations. In contrast,
+`method = "observed"` restricts candidate centres to observed locations,
+providing a simpler alternative for comparison.
 
 ``` r
 
 observed_hotspot <- concentration_hotspot(
-  portfolio,
+  points,
   value = "amount",
   radius = 200,
   method = "observed",
@@ -196,28 +205,19 @@ rbind(
 #> observed    1 6.547288 53.23664      64172
 ```
 
-This compact comparison illustrates that the maximum fixed-radius
-concentration does not necessarily need to be centred on an observed
-risk location.
+This comparison illustrates that the maximum fixed-radius concentration
+does not necessarily occur at an observed point location.
 
 ## Coordinate systems and sf input
 
-Use `x` and `y` to select coordinate columns: longitude and latitude for
-a geographic CRS, or Cartesian coordinates for a projected CRS. Plain
-data frames still default to columns named `lon` and `lat` in EPSG:4326.
-Supply `crs` for projected data. Changing a selector does not transform
-coordinates or rename the input columns.
+Use `x` and `y` to select longitude and latitude for geographic data or
+Cartesian coordinates for projected data. Data frames default to
+EPSG:4326. Radii and returned distances are in metres. For accurate
+local distances, choose a projection suited to the study area. For
+hotspot searches, specify a metre-based `crs_metric` if the projected
+input uses other units or the default projection is unsuitable.
 
-Use `x_center` and `y_center` for the centre in
-[`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md).
-In
-[`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md),
-use `x_targets`, `y_targets`, `x_reference` and `y_reference`. Old
-argument names such as `lon` and `lat` still work with a deprecation
-warning. The geographic-only
-[`haversine()`](https://mharinga.github.io/spatialrisk/reference/haversine.md)
-still takes latitude and longitude in degrees. For example, use Dutch RD
-coordinates (EPSG:28992) directly:
+For example, use Dutch RD New coordinates (EPSG:28992):
 
 ``` r
 
@@ -226,77 +226,37 @@ projected <- data.frame(
   y = c(580000, 580040, 580080),
   amount = c(100, 200, 150)
 )
-hotspot <- concentration_hotspot(projected, "amount",
-  x = "x", y = "y", crs = 28992, radius = 200)
+hotspot_rd <- concentration_hotspot(projected, "amount",
+  x = "x", y = "y", crs = 28992, radius = 200, progress = FALSE)
 ```
 
-With `sf` POINT input, the geometry and its CRS are detected
-automatically:
+For `sf` POINT objects, the geometry and CRS are detected automatically:
 
 ``` r
 
 points_sf <- sf::st_as_sf(projected, coords = c("x", "y"), crs = 28992)
-hotspot <- concentration_hotspot(points_sf, "amount", radius = 200)
-hotspot$hotspots  # sf centres in EPSG:28992
-radius_sum(points_sf, points_sf, "amount", radius = 200)
+hotspot_sf <- concentration_hotspot(points_sf, "amount", radius = 200, progress = FALSE)
 ```
 
-[`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md)
-and
-[`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md)
-use Haversine distances for geographic data and direct Euclidean
-distances for projected data. Known linear units are converted to
-metres. Radii and returned distances are always in metres. Choose a
-projected CRS suitable for distance calculations in the study area; Web
-Mercator, for example, is not generally suitable for accurate local
-distances. Hotspot optimisation retains its projected Euclidean
-geometry: geographic input uses the existing `crs_metric = 3035`
-default, while metre-based projected input uses its own CRS unless
-`crs_metric` is specified explicitly. Non-metre hotspot input requires
-an explicit metre-based calculation CRS. `sf` results preserve the input
-CRS and non-geometry attributes; reserved output names must be renamed
-before use.
-[`convert_crs_df()`](https://mharinga.github.io/spatialrisk/reference/convert_crs_df.md)
-remains available for explicit coordinate transformations. Its generic
-x/y arguments also accept longitude/latitude column names:
+## Exposure and hazard data
 
-``` r
+`spatialrisk` also provides utilities for preparing spatial exposure
+data, checking data quality, and combining point observations with
+hazard rasters and geographic zones. The [exposure and hazard modelling
+vignette](https://mharinga.github.io/spatialrisk/articles/exposure-hazard-modelling.html)
+gives a self-contained example.
 
-convert_crs_df(
-  data.frame(x = 4500000, y = 3500000, amount = 100),
-  crs_from = 3035, crs_to = 4326,
-  x_from = "x", y_from = "y", x_to = "lon", y_to = "lat"
-)
-```
+## Polygon-based aggregation
 
-## Exposure and hazard building blocks
-
-Prepare point exposures, inspect data quality, and extract a
-user-supplied raster without changing the original geometry or CRS:
-
-``` r
-
-exposure <- prepare_exposure(portfolio)
-check_exposure(exposure)
-flood <- read_hazard("flood_depth.tif", peril = "flood",
-                     intensity_measure = "depth", unit = "m")
-exposure <- add_hazard_intensity(exposure, flood, output_col = "flood_depth")
-exposure <- add_risk_zone(exposure, zones, zone_id = "code")
-```
-
-Insurance attributes are optional. Missing hazard values remain `NA`,
-not zero; multilayer rasters require an explicit layer selection. These
-are independent spatial building blocks, not an event or loss model. The
-[`vignette("exposure-hazard-modelling", package = "spatialrisk")`](https://mharinga.github.io/spatialrisk/articles/exposure-hazard-modelling.md)
-gives a complete synthetic example that runs without external data or
-internet access.
-
-## Polygon-based reporting
-
-Point-level concentration analysis is often followed by reporting at an
-administrative or portfolio-management level. For that purpose,
 [`summarise_points_by_polygon()`](https://mharinga.github.io/spatialrisk/reference/summarise_points_by_polygon.md)
-joins points to polygons and summarises a numeric value.
+aggregates point-level values within geographic boundaries, supporting
+spatial summaries at different reporting levels. The resulting `sf`
+object can be visualised using
+[`choropleth()`](https://mharinga.github.io/spatialrisk/reference/choropleth.md).
+
+The package includes Dutch provincial boundaries (`nl_provincie`) and
+sample point observations (`insurance`). Here we sum `amount` by
+province:
 
 ``` r
 
@@ -318,10 +278,7 @@ head(sf::st_drop_geometry(province_summary)[, c("areaname", "amount_sum")])
 #> 6    Limburg  140680821
 ```
 
-For polygon maps, use
-[`choropleth()`](https://mharinga.github.io/spatialrisk/reference/choropleth.md)
-on the aggregated `sf` object. The visualisation vignette shows the full
-point-to-polygon reporting workflow.
+The map requires the optional `tmap` package.
 
 ``` r
 
@@ -329,56 +286,57 @@ choropleth(
   province_summary,
   value = "amount_sum",
   id = "areaname",
-  legend_title = "Total insured amount"
+  legend_title = "Aggregated value"
 )
 ```
 
-![Choropleth map of total insured amount by Dutch
+![Aggregated value by Dutch
 province.](reference/figures/README-unnamed-chunk-10-1.png)
+
+## What does spatialrisk help with?
+
+| Spatial analysis task | Key functions |
+|----|----|
+| Find points and sum values within a radius | [`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md), [`radius_sum()`](https://mharinga.github.io/spatialrisk/reference/radius_sum.md) |
+| Identify concentration hotspots | [`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md) |
+| Approximate building footprints with enclosing disks | [`polygon_to_disk()`](https://mharinga.github.io/spatialrisk/reference/polygon_to_disk.md) |
+| Summarise point values by area | [`summarise_points_by_polygon()`](https://mharinga.github.io/spatialrisk/reference/summarise_points_by_polygon.md) |
+| Assign hazard intensities and risk zones to locations | [`add_hazard_intensity()`](https://mharinga.github.io/spatialrisk/reference/add_hazard_intensity.md), [`add_risk_zone()`](https://mharinga.github.io/spatialrisk/reference/add_risk_zone.md) |
+| Estimate damage ratios and scenario losses | [`add_damage_ratio()`](https://mharinga.github.io/spatialrisk/reference/add_damage_ratio.md), [`add_scenario_loss()`](https://mharinga.github.io/spatialrisk/reference/add_scenario_loss.md) |
+| Map points, hotspots and area totals | [`map_points()`](https://mharinga.github.io/spatialrisk/reference/map_points.md), `plot(hotspot)`, [`choropleth()`](https://mharinga.github.io/spatialrisk/reference/choropleth.md) |
 
 ## Where to go next
 
-- Exposure preparation and hazard extraction:
-  [`vignette("exposure-hazard-modelling", package = "spatialrisk")`](https://mharinga.github.io/spatialrisk/articles/exposure-hazard-modelling.md)
-
-- Fixed-radius concentration analysis:
+- [Fixed-radius concentration
+  analysis](https://mharinga.github.io/spatialrisk/articles/fixed-radius-concentration.html):
   [`vignette("fixed-radius-concentration", package = "spatialrisk")`](https://mharinga.github.io/spatialrisk/articles/fixed-radius-concentration.md)
-
-- Polygon aggregation and maps:
+- [Exposure preparation and hazard
+  extraction](https://mharinga.github.io/spatialrisk/articles/exposure-hazard-modelling.html):
+  [`vignette("exposure-hazard-modelling", package = "spatialrisk")`](https://mharinga.github.io/spatialrisk/articles/exposure-hazard-modelling.md)
+- [Polygon aggregation and
+  maps](https://mharinga.github.io/spatialrisk/articles/visualisation.html):
   [`vignette("visualisation", package = "spatialrisk")`](https://mharinga.github.io/spatialrisk/articles/visualisation.md)
-
-- Function reference:
-  <https://mharinga.github.io/spatialrisk/reference/>
+- [Function
+  reference](https://mharinga.github.io/spatialrisk/reference/)
 
 ## Scope
 
-`spatialrisk` does not estimate a statistical model and does not assign
-a probability distribution to the observed values. It provides
-deterministic spatial aggregation tools for fixed-radius concentration
-and polygon-based reporting workflows. Interpretation of the resulting
-concentration measures remains application-specific. The examples in
-this documentation illustrate generic spatial-analysis techniques and
-example-specific parameter choices. They are not intended to represent
-the methodology, processes, assumptions, thresholds, or practices of any
-particular organisation.
+`spatialrisk` provides deterministic methods for spatial aggregation and
+concentration analysis. It does not estimate statistical models or
+assign probability distributions to observed values. Interpretation of
+the results depends on the application.
 
-Core computations are implemented in C++ via Rcpp for efficient
-evaluation on larger point datasets.
+## References
 
-## Reference
+- Chazelle, B. M. and Lee, D. T. (1986). [On a circle placement
+  problem](https://doi.org/10.1007/BF02238188). *Computing*, 36(1–2),
+  1–16.
+- Church, R. and ReVelle, C. (1974). [The maximal covering location
+  problem](https://doi.org/10.1007/BF01942293). *Papers of the Regional
+  Science Association*, 32(1), 101–118.
 
-The fixed-radius circle-placement problem is discussed by Chazelle and
-Lee (1986): Chazelle, B. M. and Lee, D. T. (1986). On a circle placement
-problem. Computing, 36(1–2), 1–16.
-[doi:10.1007/BF02238188](https://doi.org/10.1007/BF02238188).
-
-Related maximum covering location problems are described by Church
-(1974) [doi:10.1007/BF01942293](https://doi.org/10.1007/BF01942293).
-
-If you use this package in academic work, it can be cited as:
-
-> Haringa, M. (2026). spatialrisk: Spatial concentration and
-> radius-based risk calculations in R.
+Use `citation("spatialrisk")` for the citation of the installed package
+version.
 
 # Package index
 
@@ -552,10 +510,6 @@ Deprecated functions retained for backward compatibility.
   : Deprecated alias for points_within_radius()
 - [`find_highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/find_highest_concentration.md)
   : Deprecated alias for concentration_hotspot()
-- [`highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/highest_concentration.md)
-  : Deprecated geohash hotspot search
-- [`neighborhood_gh_search()`](https://mharinga.github.io/spatialrisk/reference/neighborhood_gh_search.md)
-  : Deprecated geohash neighbourhood refinement
 - [`plot_points()`](https://mharinga.github.io/spatialrisk/reference/plot_points.md)
   : Deprecated alias for map_points()
 - [`points_to_polygon()`](https://mharinga.github.io/spatialrisk/reference/points_to_polygon.md)
@@ -564,10 +518,20 @@ Deprecated functions retained for backward compatibility.
   : Choropleth map of an sf object with ggplot2
 - [`interpolate_spline()`](https://mharinga.github.io/spatialrisk/reference/interpolate_spline.md)
   : Interpolate values using spherical splines
+
+## Defunct
+
+The former geohash searches and their plot methods are no longer
+supported.
+
+- [`highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/highest_concentration.md)
+  : Defunct geohash hotspot search
+- [`neighborhood_gh_search()`](https://mharinga.github.io/spatialrisk/reference/neighborhood_gh_search.md)
+  : Defunct geohash neighbourhood refinement
 - [`plot(`*`<conc>`*`)`](https://mharinga.github.io/spatialrisk/reference/plot.conc.md)
-  : Plot deprecated geohash hotspot results
+  : Defunct plot method for geohash hotspot results
 - [`plot(`*`<neighborhood>`*`)`](https://mharinga.github.io/spatialrisk/reference/plot.neighborhood.md)
-  : Plot deprecated geohash neighbourhood results
+  : Defunct plot method for geohash neighbourhood results
 
 # Articles
 

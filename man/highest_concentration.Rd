@@ -2,7 +2,7 @@
 % Please edit documentation in R/deprecated_highest_concentration.R
 \name{highest_concentration}
 \alias{highest_concentration}
-\title{Deprecated geohash hotspot search}
+\title{Defunct geohash hotspot search}
 \usage{
 highest_concentration(
   df,
@@ -17,41 +17,16 @@ highest_concentration(
 )
 }
 \arguments{
-\item{df}{Deprecated. Data frame of point locations.}
+\item{df, value, lon, lat}{Former data arguments. Not evaluated.}
 
-\item{value}{Deprecated. Column with values to aggregate.}
-
-\item{lon}{Deprecated. Longitude column in decimal degrees (EPSG:4326).
-For data in another CRS, first use \code{\link{convert_crs_df}} with the source
-CRS as \code{crs_from} and \code{crs_to = 4326}.}
-
-\item{lat}{Deprecated. Latitude column in decimal degrees (EPSG:4326).
-See \code{\link{convert_crs_df}} for CRS conversion.}
-
-\item{lowerbound}{Deprecated. Lower bound used by the legacy geohash search.}
-
-\item{radius}{Deprecated. Radius in meters.}
-
-\item{grid_distance}{Deprecated. Grid distance in meters.}
-
-\item{gh_precision}{Deprecated. Geohash precision used by the legacy search.}
-
-\item{display_progress}{Deprecated. Whether to show a progress bar.}
+\item{lowerbound, radius, grid_distance, gh_precision, display_progress}{Former search settings. Not evaluated.}
 }
 \value{
-A legacy data frame with candidate hotspot coordinates and
-  concentration values.
+Always raises a defunct error.
 }
 \description{
-`highest_concentration()` is deprecated. Use
-\code{\link{concentration_hotspot}} for fixed-radius hotspot detection in
-new analyses.
-}
-\details{
-This legacy function used a geohash-based screening workflow. It is retained
-only for backward compatibility. The current high-level interface is
-\code{\link{concentration_hotspot}}, which documents the supported hotspot
-search methods and returns the current \code{hotspot} object structure.
+Geohash searches are no longer supported. For fixed-radius hotspot
+detection, use \code{\link{concentration_hotspot}()}.
 }
 \author{
 Martin Haringa

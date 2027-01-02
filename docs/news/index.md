@@ -2,6 +2,18 @@
 
 ## spatialrisk (development version)
 
+- The deprecated geohash functions
+  [`highest_concentration()`](https://mharinga.github.io/spatialrisk/reference/highest_concentration.md)
+  and
+  [`neighborhood_gh_search()`](https://mharinga.github.io/spatialrisk/reference/neighborhood_gh_search.md),
+  and their plot methods
+  [`plot.conc()`](https://mharinga.github.io/spatialrisk/reference/plot.conc.md)
+  and
+  [`plot.neighborhood()`](https://mharinga.github.io/spatialrisk/reference/plot.neighborhood.md),
+  are now defunct. For new analyses, use
+  [`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md)
+  on the original observations and plot its result.
+
 - Coordinate selectors are now `x` and `y`, for longitude and latitude
   or for projected coordinates. Use `x_center` and `y_center` in
   [`points_within_radius()`](https://mharinga.github.io/spatialrisk/reference/points_within_radius.md),

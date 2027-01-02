@@ -25,10 +25,6 @@ concentration_loop_cpp <- function(sub, ref, radius = 200, display_progress = TR
     .Call('_spatialrisk_concentration_loop_cpp', PACKAGE = 'spatialrisk', sub, ref, radius, display_progress, r)
 }
 
-block_loop_cpp <- function(sub, ref, radius = 200) {
-    .Call('_spatialrisk_block_loop_cpp', PACKAGE = 'spatialrisk', sub, ref, radius)
-}
-
 concentration_loop_xy_cpp <- function(sub, ref, radius = 200, display_progress = FALSE) {
     .Call('_spatialrisk_concentration_loop_xy_cpp', PACKAGE = 'spatialrisk', sub, ref, radius, display_progress)
 }

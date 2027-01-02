@@ -1,11 +1,9 @@
-# Plot deprecated geohash neighbourhood results
+# Defunct plot method for geohash neighbourhood results
 
-Deprecated plotting method for objects produced by
-[`neighborhood_gh_search()`](https://mharinga.github.io/spatialrisk/reference/neighborhood_gh_search.md).
-For current hotspot results, use
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the object
-returned by
-[`concentration_hotspot`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md).
+Plotting legacy geohash results is no longer supported. Use
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on a new result
+from
+[`concentration_hotspot()`](https://mharinga.github.io/spatialrisk/reference/concentration_hotspot.md).
 
 ## Usage
 
@@ -31,48 +29,17 @@ plot(
 
   Legacy object of class `neighborhood`.
 
-- buffer:
+- buffer, legend_title, palette, legend_position, providers, ...:
 
-  Numeric. Buffer around the circle in meters.
+  Former map settings. Not evaluated.
 
-- legend_title:
+- palette_circle, legend_position_circle, legend_title_circle:
 
-  Optional legend title for the point layer.
-
-- palette:
-
-  Palette used for the point layer.
-
-- legend_position:
-
-  Legend position for the point layer.
-
-- palette_circle:
-
-  Palette used for the circle layer.
-
-- legend_position_circle:
-
-  Legend position for the circle layer.
-
-- legend_title_circle:
-
-  Optional legend title for the circle layer.
-
-- providers:
-
-  Leaflet tile providers. The first provider is shown initially; the
-  others are available in the layer control. Defaults to
-  `"Esri.WorldGrayCanvas"`, `"OpenStreetMap"`, and
-  `"Esri.WorldImagery"`.
-
-- ...:
-
-  Additional arguments passed to the interactive map.
+  Former circle settings. Not evaluated.
 
 ## Value
 
-An interactive map.
+Always raises a defunct error.
 
 ## Author
 
